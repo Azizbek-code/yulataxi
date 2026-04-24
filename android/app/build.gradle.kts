@@ -44,5 +44,5 @@ flutter {
 }
 // ✅ Yandex MapKit dependency qo'shish
 dependencies {
-    implementation("com.yandex.android:maps.mobile:4.7.0-full")
+    implementation("com.yandex.android:maps.mobile:4.6.1-full")
 }
