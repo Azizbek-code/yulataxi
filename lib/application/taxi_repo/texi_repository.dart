@@ -147,4 +147,36 @@ class TaxiRepository {
       // rethrow; // Xatoni qayta throw qilmaymiz
     }
   }
+
+  /// 🚗 Nearby drivers olish
+  Future<List<Map<String, dynamic>>> fetchNearbyDrivers({
+    required double lat,
+    required double lng,
+    required String token,
+  }) async {
+    try {
+      log("🔍 Nearby drivers yuklanmoqda...");
+
+      final response = await _dio.get(
+        AppAndpoint.nearbyDrivers,
+        queryParameters: {
+          'lat': lat,
+          'lng': lng,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      final data = response.data['data'] as List;
+      final drivers = data.map((e) => e as Map<String, dynamic>).toList();
+
+      log("✅ ${drivers.length} ta driver topildi");
+      return drivers;
+    } on DioException catch (e) {
+      log("❌ Nearby drivers yuklanishida xato: ${e.message}");
+      rethrow;
+    } catch (e) {
+      log("❌ Noma'lum xato: $e");
+      rethrow;
+    }
+  }
 }

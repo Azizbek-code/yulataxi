@@ -22,6 +22,8 @@ sealed class AppAndpoint {
 
   static const taxiLocationSaveDriver = "/api/location/save-driver-location";
 
+  static const nearbyDrivers = "/drivers/nearby";
+
   //! chat
   static const chatList = "/chat/list";
 

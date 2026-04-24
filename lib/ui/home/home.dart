@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'package:get/get.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
+import 'package:yula/core/widgets/navigation_panel.dart';
 import 'package:yula/ui/driver/driver.dart';
 
 String address = '';
@@ -41,6 +42,7 @@ class _HomeState extends State<Home> {
 
     if (_isLocationEnabled) {
       await _locationController.getLocation();
+      _locationController.fetchNearbyDrivers(); // Fetch nearby drivers
     }
 
     if (mounted) setState(() {});
@@ -177,6 +179,18 @@ class _HomeState extends State<Home> {
             onTap: () => _onTaxiCall(context: context),
           ),
         ),
+
+        // Navigation panel
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Obx(() {
+            return _locationController.currentRoute.value != null
+                ? const NavigationPanel()
+                : const SizedBox.shrink();
+          }),
+        ),
       ],
     );
   }
@@ -230,6 +244,29 @@ class _HomeState extends State<Home> {
     final routePoly = _locationController.routePolyline.value;
     if (routePoly != null) {
       objects.add(routePoly);
+    }
+
+    // Nearby drivers
+    for (var driver in _locationController.nearbyDrivers) {
+      final lat = driver['lat'] as double?;
+      final lng = driver['lng'] as double?;
+      if (lat != null && lng != null) {
+        objects.add(
+          PlacemarkMapObject(
+            mapId: MapObjectId('driver_${driver['id']}'),
+            point: Point(latitude: lat, longitude: lng),
+            icon: PlacemarkIcon.single(
+              PlacemarkIconStyle(
+                image: BitmapDescriptor.fromAssetImage('assets/png/car_top.png'), // Driver car icon
+                scale: 0.5,
+              ),
+            ),
+            onTap: (_, __) {
+              log("🚗 Driver: ${driver['id']}");
+            },
+          ),
+        );
+      }
     }
 
     return objects;

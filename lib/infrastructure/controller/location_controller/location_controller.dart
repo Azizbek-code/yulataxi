@@ -23,6 +23,10 @@ class LocationController extends GetxController {
   final RxList<SuggestItem> searchResults = <SuggestItem>[].obs;
   final Rx<PolylineMapObject?> routePolyline = Rx<PolylineMapObject?>(null);
 
+  final Rx<DrivingRoute?> currentRoute = Rx<DrivingRoute?>(null);
+
+  final RxList<Map<String, dynamic>> nearbyDrivers = <Map<String, dynamic>>[].obs;
+
   final RxBool isLoadingLocation = true.obs;
   final RxBool isSearching = false.obs;
   final RxBool isLoadingRoute = false.obs;
@@ -304,6 +308,8 @@ class LocationController extends GetxController {
           outlineWidth: 1.5,
         );
 
+        currentRoute.value = route;
+
         endPoint.value = destination;
         _moveCameraToRoute(route.geometry.points);
 
@@ -320,6 +326,7 @@ class LocationController extends GetxController {
 
   void clearRoute() {
     routePolyline.value = null;
+    currentRoute.value = null;
     selectedLocation.value = null;
 
     startPoint.value = null;
@@ -328,6 +335,29 @@ class LocationController extends GetxController {
     endPointTitle.value = '';
 
     isCameraFollowing.value = true;
+  }
+
+  Future<void> fetchNearbyDrivers() async {
+    try {
+      final userLoc = userLocation.value;
+      if (userLoc == null) return;
+
+      final taxiRepo = Get.find<TaxiRepository>();
+      final secureStorage = Get.find<SecureStorageService>();
+      final token = await secureStorage.read('access_token');
+      if (token == null) return;
+
+      final drivers = await taxiRepo.fetchNearbyDrivers(
+        lat: userLoc.latitude,
+        lng: userLoc.longitude,
+        token: token,
+      );
+
+      nearbyDrivers.assignAll(drivers);
+      log('✅ ${drivers.length} ta nearby driver yuklandi');
+    } catch (e) {
+      log('❌ Nearby drivers yuklanmadi: $e');
+    }
   }
 
   List<double> getUserStartAndFinishLocation() {
