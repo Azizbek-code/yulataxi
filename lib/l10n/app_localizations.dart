@@ -1040,6 +1040,12 @@ abstract class L10n {
   /// In ru, this message translates to:
   /// **'Сохранить'**
   String get save;
+
+  /// No description provided for @myBalance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мой Баланс'**
+  String get myBalance;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

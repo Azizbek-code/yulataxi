@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/ui/chat/chat_list.dart';
 import 'package:yula/ui/order_history/order_history.dart';
+import 'package:yula/ui/notifications/notifications_page.dart';
 
 class AuthMiddleware extends GetMiddleware {
   @override
@@ -112,6 +113,15 @@ sealed class AppRouter {
     GetPage(name: RoutePath.contactSupport, page: () => const ContactSupport()),
     GetPage(name: RoutePath.chatList, page: () => const ChatListScreen()),
     GetPage(name: RoutePath.orderHistory, page: () => const OrderHistory()),
+    GetPage(name: RoutePath.notifications, page: () => const NotificationsPage()),
+    GetPage(
+      name: RoutePath.verifyCode,
+      page: () {
+        final arguments = Get.arguments as Map<String, dynamic>;
+        final email = arguments['email'] as String;
+        return VerifyCode(email: email);
+      },
+    ),
 
     GetPage(
       name: RoutePath.edtProfil,

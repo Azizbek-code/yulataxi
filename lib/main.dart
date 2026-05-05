@@ -2,10 +2,16 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/di/get_injection.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  await dotenv.load(fileName: ".env");
   await GetStorage.init();
   DependencyInjection.init();
 

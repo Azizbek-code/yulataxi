@@ -28,9 +28,9 @@ class DriverHomeScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.offline_bolt, size: 80, color: Colors.grey),
-                SizedBox(height: 10),
-                Text("Siz hozir offlinesiz", style: TextStyle(fontSize: 18)),
-                Text("Buyurtmalarni qabul qilish uchun onlineni yoqing"),
+                const SizedBox(height: 10),
+                const Text("Siz hozir offlinesiz", style: TextStyle(fontSize: 18)),
+                const Text("Buyurtmalarni qabul qilish uchun onlineni yoqing"),
               ],
             ),
           );
@@ -74,8 +74,8 @@ class DriverHomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               CircularProgressIndicator(),
-              SizedBox(height: 10),
-              Text("Yangi buyurtmalar kutilmoqda..."),
+              const SizedBox(height: 10),
+              const Text("Yangi buyurtmalar kutilmoqda..."),
             ],
           ),
         );

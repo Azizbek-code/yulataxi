@@ -1,113 +1,115 @@
 import 'dart:developer';
 import 'package:get/get.dart';
-import 'package:yula/core/all_file_path/all_file_path.dart';
+import 'package:yula/core/all_file_path/all_file_path.dart' hide Order;
+import 'package:yula/features/orders/order_socket_service.dart';
 import 'package:yula/features/orders/models/order_model.dart';
+import 'package:yula/core/services/location_service.dart' as ls;
 
 class DriverController extends GetxController {
   final ApiClient _apiClient = Get.find<ApiClient>();
-  final SocketService _socketService = Get.find<SocketService>();
-  final LocationService _locationService = Get.find<LocationService>();
-  final TokenStorage _tokenStorage = Get.find<TokenStorage>();
+  final OrderSocketService _socketService = Get.find<OrderSocketService>();
+  final ls.LocationService _locationService = Get.find<ls.LocationService>();
 
   var isOnline = false.obs;
   var activeOrder = Rxn<Order>();
-  var newOrderRequest = Rxn<Order>();
   var isLoading = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    _initDriverSocket();
+    _setupDriverListeners();
   }
 
-  void _initDriverSocket() async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token != null) {
-      _socketService.connect(token);
-      
-      // Yangi buyurtma kelganda (Notification o'rnida)
-      _socketService.socket.on('order:new-request', (data) {
-        log("🔔 Yangi buyurtma so'rovi: $data");
-        newOrderRequest.value = Order.fromJson(data);
-        _showNewOrderDialog(newOrderRequest.value!);
-      });
-
-      // Buyurtma bekor qilinganda
-      _socketService.socket.on('order:cancelled', (data) {
-        Get.snackbar("Eslatma", "Buyurtma mijoz tomonidan bekor qilindi");
-        activeOrder.value = null;
-        newOrderRequest.value = null;
-      });
-    }
+  void _setupDriverListeners() {
+    _socketService.onNewOrderRequest = (data) {
+      if (!isOnline.value) return;
+      log("🔔 New order request for driver: $data");
+      _showRequestDialog(data);
+    };
   }
 
-  void toggleOnline() async {
+  void toggleOnline() {
     isOnline.value = !isOnline.value;
     if (isOnline.value) {
-      final user = Get.find<AuthController>().currentUser.value;
-      if (user != null) {
-        // Lokatsiyani yuborishni boshlash (orderId bo'lmasa ham "idle" holatda)
-        // startTracking odatda orderId so'raydi, lekin haydovchi online bo'lganda 
-        // umumiy lokatsiya yuborishni ham yoqish mumkin.
-        log("Haydovchi online bo'ldi");
-      }
-    } else {
-      log("Haydovchi offline bo'ldi");
+      final userId = Get.find<AuthController>().currentUser.value?.id;
+      if (userId != null) _socketService.register(userId);
     }
   }
 
-  Future<void> acceptOrder(String orderId) async {
+  Future<void> updateStatus(String orderId, String status) async {
     try {
       isLoading.value = true;
-      final driverId = Get.find<AuthController>().currentUser.value?.id ?? '';
-      
-      final response = await _apiClient.post(
-        Endpoints.acceptOrder(orderId, driverId),
+      final response = await _apiClient.put(
+        Endpoints.updateOrderStatus(orderId),
+        data: {'status': status},
       );
 
       if (response.statusCode == 200) {
-        activeOrder.value = Order.fromJson(response.data['data']);
-        newOrderRequest.value = null;
-        
-        // Tracking boshlash
-        await _locationService.startTracking(
-          orderId: orderId,
-          driverId: driverId,
-        );
-        
-        Get.snackbar("Muvaffaqiyatli", "Buyurtma qabul qilindi");
+        if (status == 'completed' || status == 'cancelled') {
+          activeOrder.value = null;
+          _locationService.stopTracking(); // Metodni location_service.dart ga qo'shamiz
+        } else {
+          // Statusni lokal yangilash
+          activeOrder.value = Order.fromJson(response.data['data']);
+        }
+        Get.snackbar("Status", "Buyurtma holati yangilandi");
       }
     } catch (e) {
-      log("Accept order error: $e");
+      log("Update status error: $e");
     } finally {
       isLoading.value = false;
     }
   }
 
-  void _showNewOrderDialog(Order order) {
+  Future<void> finishOrder(String orderId) async {
+    try {
+      isLoading.value = true;
+      final response = await _apiClient.post(Endpoints.completeOrder(orderId));
+      if (response.statusCode == 200) {
+        activeOrder.value = null;
+        Get.snackbar("Muvaffaqiyatli", "Safar yakunlandi. Hisobingizga pul o'tkazildi");
+      }
+    } catch (e) {
+      log("Finish order error: $e");
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void _showRequestDialog(Map<String, dynamic> data) {
     Get.dialog(
       Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Yangi Buyurtma!", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 15),
-              Text("Qayerdan: ${order.from.address}"),
-              Text("Qayerga: ${order.to.address}"),
-              const SizedBox(height: 20),
+              const Icon(Icons.local_taxi, size: 48, color: AppColors.green),
+              const SizedBox(height: 16),
+              const Text("Yangi Buyurtma!", 
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Text("Narxi: ${data['price']} so'm", 
+                style: const TextStyle(fontSize: 18, color: AppColors.green, fontWeight: FontWeight.w600)),
+              Text("Masofa: ${data['distance_km']} km", 
+                style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 24),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  TextButton(onPressed: () => Get.back(), child: const Text("Rad etish")),
-                  ElevatedButton(
-                    onPressed: () {
-                      Get.back();
-                      acceptOrder(order.id);
-                    },
-                    child: const Text("Qabul qilish"),
+                  Expanded(
+                    child: TextButton(onPressed: () => Get.back(), child: const Text("Rad etish")),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.green),
+                      onPressed: () {
+                        Get.back();
+                        acceptOrder(data['order_id']);
+                      },
+                      child: const Text("Qabul qilish", style: TextStyle(color: Colors.white)),
+                    ),
                   ),
                 ],
               )

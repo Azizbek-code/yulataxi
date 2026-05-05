@@ -114,28 +114,6 @@ class UserModel {
     );
   }
 
-  /// 🆕 UserModelWithPhone'dan UserModel'ga convert qilish
-  factory UserModel.fromUserModelWithPhone(UserModelWithPhone user) {
-    return UserModel(
-      id: user.id,
-      nameUz: user.nameUz ?? 'Unknown',
-      nameRu: user.nameRu,
-      nameEn: user.nameEn,
-      phone: user.phone,
-      email: user.email,
-      profilePhoto: user.profilePhoto,
-      role: user.role ?? '',
-      createdAt: user.createdAt != null
-          ? DateTime.tryParse(user.createdAt!)
-          : null,
-      updatedAt: user.updatedAt != null
-          ? DateTime.tryParse(user.updatedAt!)
-          : null,
-      wallet: user.wallet,
-      cards: user.cards,
-    );
-  }
-
   @override
   String toString() =>
       'UserModel(id: $id, name: $nameUz, role: $role, phone: $phone, email: $email)';

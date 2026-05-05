@@ -52,6 +52,23 @@ class _SearchingTaxiState extends State<SearchingTaxi>
       driverId: widget.driverId,
       isDriver: widget.isDriver,
     );
+
+    // 🚀 MOCK: Haydovchi topilishini simulyatsiya qilish (5 soniyadan keyin)
+    if (!widget.isDriver) {
+      Future.delayed(const Duration(seconds: 5), () {
+        if (mounted) {
+          Get.back(); // SearchingTaxi ni yopish
+          Get.bottomSheet(
+            const TaxiBottomSheet(),
+            isScrollControlled: true,
+            backgroundColor: AppColors.transparent,
+          );
+          
+          // Mock haydovchilarni mapga qo'shish
+          Get.find<LocationController>().addMockDrivers();
+        }
+      });
+    }
   }
 
   @override

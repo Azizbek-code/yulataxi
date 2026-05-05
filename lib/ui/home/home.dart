@@ -1,9 +1,12 @@
 import 'dart:developer';
 import 'package:get/get.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
-import 'package:yula/core/all_file_path/all_file_path.dart';
+import 'package:yula/core/all_file_path/all_file_path.dart' hide Order, TaxiCategory;
+import 'package:yula/features/orders/orders_controller.dart';
 import 'package:yula/core/widgets/navigation_panel.dart';
 import 'package:yula/ui/driver/driver.dart';
+import 'package:yula/features/driver/screens/driver_home_screen.dart';
+import 'package:yula/infrastructure/models/taxi_category/taxi_category_model.dart';
 
 String address = '';
 String country = '';
@@ -27,10 +30,13 @@ class _HomeState extends State<Home> {
   StreamSubscription<ServiceStatus>? _serviceStatusSub;
   bool _isLocationEnabled = false;
 
+  late final OrdersController _ordersController;
+
   @override
   void initState() {
     super.initState();
     _locationController = Get.put(LocationController());
+    _ordersController = Get.put(OrdersController());
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initLocationFlow();
@@ -42,7 +48,7 @@ class _HomeState extends State<Home> {
 
     if (_isLocationEnabled) {
       await _locationController.getLocation();
-      _locationController.fetchNearbyDrivers(); // Fetch nearby drivers
+      _locationController.fetchNearbyDrivers();
     }
 
     if (mounted) setState(() {});
@@ -50,11 +56,9 @@ class _HomeState extends State<Home> {
     _serviceStatusSub = Geolocator.getServiceStatusStream().listen((status) {
       if (status == ServiceStatus.enabled) {
         _isLocationEnabled = true;
-        log("GPS kuzatish $_isLocationEnabled");
         _locationController.getLocation();
       } else {
         _isLocationEnabled = false;
-        log("GPS kuzatish $_isLocationEnabled");
       }
       if (mounted) setState(() {});
     });
@@ -67,10 +71,6 @@ class _HomeState extends State<Home> {
   }
 
   void _onTaxiCall({required BuildContext context}) async {
-    log(
-      "(HOME) current user role is passanger  ${_authController.isPassenger}",
-    );
-    log("🚖 Taxi chaqirish bosildi");
     if (Get.isBottomSheetOpen ?? false) Get.back();
 
     await Future.delayed(const Duration(milliseconds: 500));
@@ -86,29 +86,37 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      extendBodyBehindAppBar: true,
-      appBar: CustomAppBar(
-        leading: GestureDetector(
-          onTap: () => _scaffoldKey.currentState?.openDrawer(),
-          child: AppIcon.openDrawer,
-        ),
-        title: const Text("Yula Taxi "),
-        color: AppColors.transparent,
-        action: [
-          AppDimens.width20,
-          IconButton(
-            onPressed: () => openLanguageSheet(context),
-            icon: buildLangIcon(context),
+    return Obx(() {
+      if (_authController.userRole.value == 'driver') {
+        return const DriverHomeScreen();
+      }
+      return Scaffold(
+        key: _scaffoldKey,
+        extendBodyBehindAppBar: true,
+        appBar: CustomAppBar(
+          leading: GestureDetector(
+            onTap: () => _scaffoldKey.currentState?.openDrawer(),
+            child: AppIcon.openDrawer,
           ),
-          AppDimens.width20,
-        ],
-      ),
-      drawer: UserDrawer(secureStorage: _secureStorage, mounted: mounted),
-      backgroundColor: AppColors.white,
-      body: _buildMapUI(context),
-    );
+          title: const Text("Yula Taxi "),
+          color: AppColors.transparent,
+          action: [
+            IconButton(
+              onPressed: () => Get.toNamed(RoutePath.notifications),
+              icon: const Icon(Icons.notifications_none_rounded, color: AppColors.black),
+            ),
+            IconButton(
+              onPressed: () => openLanguageSheet(context),
+              icon: buildLangIcon(context),
+            ),
+            AppDimens.width20,
+          ],
+        ),
+        drawer: UserDrawer(secureStorage: _secureStorage, mounted: mounted),
+        backgroundColor: AppColors.white,
+        body: _buildMapUI(context),
+      );
+    });
   }
 
   Widget _buildMapUI(BuildContext context) {
@@ -128,6 +136,7 @@ class _HomeState extends State<Home> {
                 await Future.delayed(const Duration(milliseconds: 200));
                 _locationController.moveToUser();
               },
+              onMapLongTap: _locationController.onMapLongTap,
               mapObjects: mapObjects,
             );
           }),
@@ -186,6 +195,9 @@ class _HomeState extends State<Home> {
           right: 0,
           bottom: 0,
           child: Obx(() {
+            if (_locationController.currentRoute.value != null && _ordersController.currentOrderId.value == null) {
+              return _buildOrderSelectionCard(context);
+            }
             return _locationController.currentRoute.value != null
                 ? const NavigationPanel()
                 : const SizedBox.shrink();
@@ -195,7 +207,93 @@ class _HomeState extends State<Home> {
     );
   }
 
-  /// ✅ Map objects'ni build qilish (REACTIVE)
+  Widget _buildOrderSelectionCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20)],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 100,
+            child: Obx(() => ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _ordersController.categories.length,
+              itemBuilder: (context, index) {
+                final cat = _ordersController.categories[index];
+                final isSelected = _ordersController.selectedCategory.value?.id == cat.id;
+                return GestureDetector(
+                  onTap: () {
+                    _ordersController.selectedCategory.value = cat;
+                    _calculatePrice();
+                  },
+                  child: Container(
+                    width: 90,
+                    margin: const EdgeInsets.only(right: 12),
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppColors.green.withOpacity(0.1) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: isSelected ? AppColors.green : Colors.grey[200]!),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.local_taxi, size: 32),
+                        const SizedBox(height: 4),
+                        Text(cat.name ?? '', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        Text("${int.tryParse(cat.price ?? '0') ?? 0} so'm", style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            )),
+          ),
+          const SizedBox(height: 20),
+          Obx(() {
+            final preview = _ordersController.pricePreview.value;
+            if (preview == null) return const SizedBox.shrink();
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text("${preview.distanceKm} km • ${preview.estimatedMinutes} min", style: const TextStyle(color: Colors.grey)),
+                Text("${preview.finalPrice.toInt()} so'm", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.green)),
+              ],
+            );
+          }),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: () {
+                final start = _locationController.startPoint.value;
+                final end = _locationController.endPoint.value;
+                if(start != null && end != null) {
+                  _ordersController.createOrder(start.latitude, start.longitude, end.latitude, end.longitude, 'cash');
+                }
+              },
+              child: const Text("TAKSI CHAQIRISH", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _calculatePrice() {
+    final start = _locationController.startPoint.value;
+    final end = _locationController.endPoint.value;
+    if(start != null && end != null) {
+      _ordersController.getPricePreview(start.latitude, start.longitude, end.latitude, end.longitude);
+    }
+  }
+
   List<MapObject> _buildMapObjects() {
     final objects = <MapObject>[];
 
@@ -214,9 +312,6 @@ class _HomeState extends State<Home> {
             ),
           ),
           direction: _locationController.bearing.value,
-          onTap: (_, __) {
-            log("📍 User location: $userLoc");
-          },
         ),
       );
     }
@@ -233,9 +328,6 @@ class _HomeState extends State<Home> {
               scale: 0.5,
             ),
           ),
-          onTap: (_, __) {
-            log("📍 Destination: $selectedLoc");
-          },
         ),
       );
     }
@@ -257,13 +349,10 @@ class _HomeState extends State<Home> {
             point: Point(latitude: lat, longitude: lng),
             icon: PlacemarkIcon.single(
               PlacemarkIconStyle(
-                image: BitmapDescriptor.fromAssetImage('assets/png/car_top.png'), // Driver car icon
+                image: BitmapDescriptor.fromAssetImage('assets/png/car_top.png'),
                 scale: 0.5,
               ),
             ),
-            onTap: (_, __) {
-              log("🚗 Driver: ${driver['id']}");
-            },
           ),
         );
       }

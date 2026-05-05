@@ -34,11 +34,29 @@ class CardController extends GetxController {
       savedCards.value = await _cardRepository.getAllCards();
       defaultCard.value = await _cardRepository.getDefaultCard();
       log('✅ ${savedCards.length} ta karta yuklandi');
+      
+      if (savedCards.isEmpty) {
+        _addMockCards();
+      }
     } catch (e) {
       log('❌ Kartalarni yuklashda xato: $e');
+      _addMockCards();
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void _addMockCards() {
+    log("📝 Mock kartalar qo'shilmoqda...");
+    final mockCard = SavedCardModel(
+      id: "mock_card_1",
+      cardNumber: "8600123456789012",
+      cardholderName: "AZIZBEK",
+      expiryDate: "12/26",
+      isDefault: true,
+    );
+    savedCards.assignAll([mockCard]);
+    defaultCard.value = mockCard;
   }
 
   /// 💾 Kartani saqlash

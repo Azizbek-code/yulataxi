@@ -489,4 +489,7 @@ class L10nUz extends L10n {
 
   @override
   String get save => 'Saqlash';
+
+  @override
+  String get myBalance => 'Mening Hisobim';
 }

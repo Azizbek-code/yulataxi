@@ -23,6 +23,7 @@ sealed class RouteName {
   static const chatList = "chatList";
   static const allChat = "allChat";
   static const orderHistory = "orderHistory";
+  static const notifications = "notifications";
 }
 
 sealed class RoutePath {
@@ -51,4 +52,5 @@ sealed class RoutePath {
   static const chatDetail = "/chatDetail";
   static const chatList = "/chatList";
   static const orderHistory = "/orderHistory";
+  static const notifications = "/notifications";
 }

@@ -101,58 +101,15 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
   }
 
   Future<void> _createOrder() async {
-    if (_token == null || _token!.isEmpty) {
-      Get.snackbar('Xatolik', 'Token topilmadi');
-      return;
-    }
-
-    if (selectedTaxiId.isEmpty && _taxiController.categories.isNotEmpty) {
-      selectedTaxiId = _taxiController.categories[_selectedIndex].id;
-      log(" Buyurtma berishdan oldin taksi tanlandi: $selectedTaxiId");
-    } else if (selectedTaxiId.isEmpty) {
-      Get.snackbar('Xatolik', 'Taksi tanlang');
-      return;
-    }
-
     setState(() => _isCreatingOrder = true);
 
     try {
-      log('📤 Order yaratilmoqda...');
-      log(' Taxi Id $selectedTaxiId');
-      log('💳 Payment: ${_isCard ? 'card' : 'cash'}');
+      log('📤 Order yaratilmoqda (Mock Mode)...');
+      
+      await Future.delayed(const Duration(seconds: 1)); // Simulating network
 
-      // 💳 Agar card to'lov bo'lsa, default card ID'ni olish
-      String? cardId;
-      if (_isCard) {
-        final defaultCard = _cardController.defaultCard.value;
-        if (defaultCard != null) {
-          cardId = defaultCard.id;
-          log('💳 Card ID: $cardId (${defaultCard.maskedCardNumber})');
-        } else {
-          log('⚠️ Card tanlanmagan, lekin card to\'lov tanlangan');
-        }
-      }
-
-      final orderRequest = CreateOrderRequest(
-        startLat: _startLatitude.toString(),
-        startLng: _startLongitude.toString(),
-        endLat: _endLatitude.toString(),
-        endLng: _endLongitude.toString(),
-        taxiCategoryId: selectedTaxiId,
-        promoCode: _promoCode.isNotEmpty ? _promoCode : null,
-        paymentMethod: _isCard ? 'card' : 'cash',
-        cardId: cardId,
-      );
-
-      final order = await _taxiRepo.createOrder(
-        request: orderRequest,
-        token: _token!,
-      );
-
-      log('✅ Order yaratildi: ${order.message}');
-      log("Order ID  ${order.data.order.id} ");
-      log('💰 Narx: ${order.data.order.price} so\'m');
-      log('⏱️ Vaqt: ${order.data.order.durationMin} sec');
+      final orderId = "mock_order_${DateTime.now().millisecondsSinceEpoch}";
+      final userId = await _storage.read('userId') ?? 'mock_user_123';
 
       if (!mounted) return;
 
@@ -162,13 +119,13 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
 
       await Future.delayed(const Duration(milliseconds: 300));
 
-      log("🚖 Searching taxi sheet ochilmoqda...");
+      log("🚖 Searching taxi sheet ochilmoqda (Mock)...");
 
       Get.bottomSheet(
         SearchingTaxi(
           centerWidget: Image.asset('assets/png/car_top.png'),
-          orderId: order.data.order.id,
-          userId: await _storage.read('userId') ?? '',
+          orderId: orderId,
+          userId: userId,
           driverId: '',
           isDriver: false,
         ),
@@ -179,18 +136,12 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
       );
 
       Get.snackbar(
-        ' Buyurtma qabul qilindi',
+        'Buyurtma qabul qilindi',
         'Haydovchi izlanmoqda...',
         backgroundColor: AppColors.green,
       );
     } catch (e) {
       log('❌ Order yaratishda xatolik: $e');
-      Get.snackbar(
-        'Xatolik',
-        'Buyurtma yaratishda muammo: $e',
-        backgroundColor: AppColors.red,
-        colorText: AppColors.white,
-      );
     } finally {
       if (mounted) {
         setState(() => _isCreatingOrder = false);
@@ -273,25 +224,26 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
                           final taxi = taxis[index];
                           final isSelected = index == _selectedIndex;
 
+                          final LocationController locController = Get.find<LocationController>();
+                          final double estimatedPrice = locController.estimatedPrice.value;
+                          final double basePrice = (taxi.price is num) ? (taxi.price as num).toDouble() : double.tryParse(taxi.price?.toString() ?? '5000') ?? 5000.0;
+                          final double totalPrice = estimatedPrice > 0 ? (estimatedPrice + (basePrice / 10)) : basePrice;
+
                           return GestureDetector(
                             onTap: () {
                               setState(() {
                                 _selectedIndex = index;
                                 selectedTaxiId = taxi.id;
                               });
-                              log(
-                                ' Taxi tanlandi: ${taxi.name}  taxiCategoryId = (${taxi.id}) ',
-                              );
                             },
                             child: TaxiCard(
                               title: taxi.name ?? 'Unknown',
-                              // ✅ Rasmni xavfsiz yuklash (backenddan to'liq URL kelmasa)
                               imagePath:
                                   (taxi.iconUrl.isNotEmpty &&
                                       taxi.iconUrl.startsWith('http'))
                                   ? taxi.iconUrl
                                   : '${AppAndpoint.baseUrl}${taxi.iconUrl}',
-                              price: taxi.price?.toString() ?? '??',
+                              price: "${totalPrice.toStringAsFixed(0)} so'm",
                               isSelected: isSelected,
                               index: index,
                             ),

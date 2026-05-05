@@ -148,7 +148,7 @@ export 'package:yula/core/widgets/custom_appbar.dart';
 
 export 'package:yula/core/constants/icons/icons.dart';
 
-export 'package:yula/core/services/location.dart';
+export 'package:yula/core/services/location_service.dart';
 
 export 'package:yula/core/widgets/buttons/buttons.dart';
 export 'package:geolocator/geolocator.dart';
@@ -164,6 +164,14 @@ export 'package:yula/ui/auth/verify_code/verify_code.dart';
 export 'package:yula/routes/route_name.dart';
 
 export 'package:yula/core/constants/colors/app_colors.dart';
+export 'package:yula/core/api/endpoints.dart';
+export 'package:yula/core/api/api_client.dart';
+export 'package:yula/core/storage/token_storage.dart';
+export 'package:yula/core/services/socket_service.dart';
+export 'package:yula/core/services/fcm_service.dart';
+export 'package:yula/ui/notifications/notifications_page.dart';
+export 'package:flutter_dotenv/flutter_dotenv.dart';
+export 'package:yula/config/environment.dart';
 
 export 'package:yula/ui/app.dart';
 

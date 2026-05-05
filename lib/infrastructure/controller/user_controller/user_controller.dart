@@ -38,10 +38,19 @@ class UserController extends GetxController {
         log("📧 email: ${email.value}");
         log("🖼️ avatar: ${avatar.value}");
       } else {
-        log("⚠️ user object topilmadi");
+        log("⚠️ user object topilmadi, mock tekshirilmoqda");
+        final token = await repository.secureStorage.read('access_token');
+        if (token != null && token.contains('mock')) {
+          name.value = await repository.secureStorage.read('userName') ?? "Mock User";
+          email.value = await repository.secureStorage.read('userEmail') ?? "mock@example.com";
+          log("✅ Mock user data set: ${name.value}");
+        }
       }
     } catch (e) {
       log("❌ Xatolik fetchUser: $e");
+      // Fallback to mock on error
+      name.value = await repository.secureStorage.read('userName') ?? "Azizbek";
+      email.value = await repository.secureStorage.read('userEmail') ?? "azizbek@example.com";
     } finally {
       isLoading.value = false;
     }

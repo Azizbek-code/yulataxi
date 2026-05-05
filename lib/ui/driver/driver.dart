@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'dart:math' as math;
 
 import 'package:get/get.dart';
+import 'package:yandex_mapkit/yandex_mapkit.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 
 class Driver extends StatefulWidget {
@@ -42,6 +43,41 @@ class _DriverState extends State<Driver> {
     }
 
     setState(() => isWorking = !isWorking);
+    
+    if (isWorking) {
+       // Mock an incoming order after 3 seconds
+       Future.delayed(const Duration(seconds: 3), () {
+         if (mounted && isWorking) {
+           _showMockOrder();
+         }
+       });
+    }
+  }
+
+  void _showMockOrder() {
+    Get.snackbar(
+      "Yangi buyurtma!",
+      "Chilonzor - Yunusobod",
+      backgroundColor: AppColors.green,
+      colorText: AppColors.white,
+      snackPosition: SnackPosition.TOP,
+      mainButton: TextButton(
+        onPressed: () {
+          if (Get.isSnackbarOpen) {
+            Get.back();
+          }
+          final start = Point(latitude: 41.2827, longitude: 69.2155);
+          final end = Point(latitude: 41.3644, longitude: 69.2867);
+          locationController.drawRoute(start, end).then((_) {
+            if (locationController.currentRoute.value != null) {
+                locationController.startSimulatedTrip(locationController.currentRoute.value!);
+            }
+          });
+        },
+        child: const Text("QABUL QILISH", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ),
+      duration: const Duration(seconds: 10),
+    );
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
+import 'package:yula/routes/route_name.dart';
 import '../api/api_client.dart';
 import '../api/endpoints.dart';
 
@@ -148,7 +149,21 @@ class FcmService {
   static void _routeByType(String type) {
     // Navigatsiya mantiqi
     log("Navigating to route for type: $type");
-    // Get.toNamed('/notifications'); // Misol
+    
+    switch (type) {
+      case 'order_accepted':
+      case 'order_on_the_way':
+      case 'order_completed':
+      case 'order_cancelled':
+      case 'order_assigned':
+        Get.toNamed(RoutePath.home); 
+        break;
+      case 'promo':
+        Get.toNamed(RoutePath.promocod);
+        break;
+      default:
+        Get.toNamed(RoutePath.notifications);
+    }
   }
 
   // Logout paytida tokenni o'chirish

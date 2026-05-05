@@ -1,29 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/endpoints.dart';
-
-class TaxiCategory {
-  final String id;
-  final String name;
-  final String? iconUrl;
-  final double price;
-
-  TaxiCategory({
-    required this.id,
-    required this.name,
-    this.iconUrl,
-    required this.price,
-  });
-
-  factory TaxiCategory.fromJson(Map<String, dynamic> json, String lang) {
-    return TaxiCategory(
-      id: json['id'],
-      name: json['name_$lang'] ?? json['name_uz'] ?? '',
-      iconUrl: json['icon_url'],
-      price: double.tryParse(json['price']?.toString() ?? '0') ?? 0,
-    );
-  }
-}
+import '../../infrastructure/models/taxi_category/taxi_category_model.dart';
 
 class PricePreview {
   final double distanceKm;
@@ -61,8 +39,8 @@ class OrderService {
     final res = await _apiClient.get(Endpoints.categories);
     final List<dynamic> data = res.data;
     return data
-        .where((c) => c['is_active'] == true)
-        .map((c) => TaxiCategory.fromJson(c, lang))
+        .map((c) => TaxiCategory.fromJson(c))
+        .where((c) => c.isActive)
         .toList();
   }
 
