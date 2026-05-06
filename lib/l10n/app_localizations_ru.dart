@@ -490,4 +490,7 @@ class L10nRu extends L10n {
 
   @override
   String get save => 'Сохранить';
+
+  @override
+  String get myBalance => 'Мой Баланс';
 }

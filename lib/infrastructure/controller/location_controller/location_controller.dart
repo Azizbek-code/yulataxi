@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:math' as math;
 import 'package:get/get.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
@@ -22,6 +23,13 @@ class LocationController extends GetxController {
   final Rx<Point?> selectedLocation = Rx<Point?>(null);
   final RxList<SuggestItem> searchResults = <SuggestItem>[].obs;
   final Rx<PolylineMapObject?> routePolyline = Rx<PolylineMapObject?>(null);
+
+  final Rx<DrivingRoute?> currentRoute = Rx<DrivingRoute?>(null);
+
+  final RxDouble estimatedPrice = 0.0.obs;
+  final RxString estimatedDistance = ''.obs;
+
+  final RxList<Map<String, dynamic>> nearbyDrivers = <Map<String, dynamic>>[].obs;
 
   final RxBool isLoadingLocation = true.obs;
   final RxBool isSearching = false.obs;
@@ -79,7 +87,21 @@ class LocationController extends GetxController {
 
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-      );
+      ).timeout(const Duration(seconds: 5), onTimeout: () {
+        log("⚠️ Location timeout, using default (Tashkent)");
+        return Position(
+          latitude: 41.311081,
+          longitude: 69.240562,
+          timestamp: DateTime.now(),
+          accuracy: 0,
+          altitude: 0,
+          heading: 0,
+          speed: 0,
+          speedAccuracy: 0,
+          altitudeAccuracy: 0,
+          headingAccuracy: 0,
+        );
+      });
 
       userLocation.value = Point(
         latitude: position.latitude,
@@ -304,6 +326,9 @@ class LocationController extends GetxController {
           outlineWidth: 1.5,
         );
 
+        currentRoute.value = route;
+        calculatePrice(route);
+
         endPoint.value = destination;
         _moveCameraToRoute(route.geometry.points);
 
@@ -320,6 +345,7 @@ class LocationController extends GetxController {
 
   void clearRoute() {
     routePolyline.value = null;
+    currentRoute.value = null;
     selectedLocation.value = null;
 
     startPoint.value = null;
@@ -328,6 +354,112 @@ class LocationController extends GetxController {
     endPointTitle.value = '';
 
     isCameraFollowing.value = true;
+  }
+
+  void calculatePrice(DrivingRoute route) {
+    final distanceMeters = route.metadata.weight.distance.value ?? 0.0;
+    final distanceKm = distanceMeters / 1000;
+
+    // Example: 5000 sum start + 2500 sum per km
+    double price = 5000 + (distanceKm * 2500);
+
+    estimatedPrice.value = price;
+    estimatedDistance.value = "${distanceKm.toStringAsFixed(1)} km";
+    log("💰 Estimated Price: $price for $distanceKm km");
+  }
+
+  void addMockDrivers() {
+    final userLoc = userLocation.value;
+    if (userLoc == null) return;
+
+    final lat = userLoc.latitude;
+    final lng = userLoc.longitude;
+
+    nearbyDrivers.assignAll([
+      {
+        "id": "mock_driver_1",
+        "name": "Andrey",
+        "car": "Lacetti",
+        "number": "01 A 777 AA",
+        "lat": lat + 0.002,
+        "lng": lng + 0.002,
+        "rating": 4.8
+      },
+      {
+        "id": "mock_driver_2",
+        "name": "Jasur",
+        "car": "Cobalt",
+        "number": "10 B 123 BB",
+        "lat": lat - 0.001,
+        "lng": lng + 0.003,
+        "rating": 4.9
+      },
+      {
+        "id": "mock_driver_3",
+        "name": "Diyor",
+        "car": "Onix",
+        "number": "01 Z 101 ZZ",
+        "lat": lat + 0.003,
+        "lng": lng - 0.002,
+        "rating": 5.0
+      }
+    ]);
+    log("✅ Mock drivers added");
+
+    // Periodic update to make them "move"
+    Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (nearbyDrivers.isEmpty) {
+        timer.cancel();
+        return;
+      }
+      final List<Map<String, dynamic>> updated = [];
+      final random = math.Random();
+      for (var driver in nearbyDrivers) {
+        final d = Map<String, dynamic>.from(driver);
+        d['lat'] = (d['lat'] as double) + (random.nextDouble() - 0.5) * 0.0002;
+        d['lng'] = (d['lng'] as double) + (random.nextDouble() - 0.5) * 0.0002;
+        updated.add(d);
+      }
+      nearbyDrivers.assignAll(updated);
+    });
+  }
+
+  void startSimulatedTrip(DrivingRoute route) async {
+    final points = route.geometry.points;
+    log("🚀 Starting simulated trip with ${points.length} points");
+    
+    for (var point in points) {
+      userLocation.value = point;
+      _updateCameraPosition(point);
+      
+      await Future.delayed(const Duration(milliseconds: 500));
+    }
+    
+    log("🏁 Destination reached (Simulated)");
+    Get.snackbar("Yetib keldingiz", "Manzilga yetib keldingiz!", backgroundColor: AppColors.green);
+  }
+
+  Future<void> fetchNearbyDrivers() async {
+    try {
+      final userLoc = userLocation.value;
+      if (userLoc == null) return;
+
+      final taxiRepo = Get.find<TaxiRepository>();
+      final secureStorage = Get.find<SecureStorageService>();
+      final token = await secureStorage.read('access_token');
+      if (token == null) return;
+
+      final drivers = await taxiRepo.fetchNearbyDrivers(
+        lat: userLoc.latitude,
+        lng: userLoc.longitude,
+        token: token,
+      );
+
+      nearbyDrivers.assignAll(drivers);
+      log('✅ ${drivers.length} ta nearby driver yuklandi');
+    } catch (e) {
+      log('❌ Nearby drivers yuklanmadi: $e');
+    }
   }
 
   List<double> getUserStartAndFinishLocation() {
@@ -409,7 +541,21 @@ class LocationController extends GetxController {
 
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-      );
+      ).timeout(const Duration(seconds: 5), onTimeout: () {
+        log("⚠️ Location timeout, using default (Tashkent)");
+        return Position(
+          latitude: 41.311081,
+          longitude: 69.240562,
+          timestamp: DateTime.now(),
+          accuracy: 0,
+          altitude: 0,
+          heading: 0,
+          speed: 0,
+          speedAccuracy: 0,
+          altitudeAccuracy: 0,
+          headingAccuracy: 0,
+        );
+      });
 
       userLocation.value = Point(
         latitude: position.latitude,
@@ -498,6 +644,21 @@ class LocationController extends GetxController {
       log('🔌 WebSocket yopildi');
     } catch (e) {
       log('❌ closeSocket xato: $e');
+    }
+  }
+
+  void onMapLongTap(Point point) {
+    log("🗺️ Map long tapped at: ${point.latitude}, ${point.longitude}");
+    selectedLocation.value = point;
+    
+    // If we are in "selecting destination" mode, set it as endPoint
+    if (endPoint.value == null || startPoint.value != null) {
+      endPoint.value = point;
+      endPointTitle.value = "Tanlangan manzil";
+      
+      if (startPoint.value != null) {
+        drawRoute(startPoint.value!, point);
+      }
     }
   }
 

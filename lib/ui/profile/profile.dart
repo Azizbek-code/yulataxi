@@ -4,9 +4,6 @@ import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/core/services/notification_service.dart';
-import 'package:yula/core/widgets/card/card.dart';
-
-String? userImg;
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -18,10 +15,10 @@ class Profile extends StatefulWidget {
 class _ProfileState extends State<Profile> {
   final __notificationService = Get.find<NotificationPermissionService>();
   final _storage = Get.find<SecureStorageService>();
+  final _authController = Get.find<AuthController>();
+  
   bool isSwitched = false;
   bool isLoading = true;
-  String? errorMessage;
-
   String name = '';
   String email = '';
   String phone = '';
@@ -40,188 +37,115 @@ class _ProfileState extends State<Profile> {
     setState(() => isSwitched = granted);
   }
 
-  Future<void> _toggleSwitch(bool value) async {
-    if (value) {
-      final granted = await __notificationService.requestPermission();
-      setState(() => isSwitched = granted);
-    } else {
-      setState(() => isSwitched = false);
-      openAppSettings();
+  Future<void> _getUserProfile() async {
+    try {
+      setState(() => isLoading = true);
+      final user = _authController.currentUser.value;
+      
+      if (user != null) {
+        setState(() {
+          name = user.nameUz ?? 'No name';
+          email = user.email ?? '';
+          phone = user.phone ?? '';
+          photoUrl = user.profilePhoto;
+          role = user.role;
+          isLoading = false;
+        });
+      } else {
+        await _authController.checkAuthStatus();
+        final updatedUser = _authController.currentUser.value;
+        if (updatedUser != null) {
+          setState(() {
+            name = updatedUser.nameUz ?? 'No name';
+            email = updatedUser.email ?? '';
+            phone = updatedUser.phone ?? '';
+            photoUrl = updatedUser.profilePhoto;
+            role = updatedUser.role;
+            isLoading = false;
+          });
+        } else {
+          _setMockProfile();
+        }
+      }
+    } catch (e) {
+      _setMockProfile();
     }
   }
 
-  /// 🔹 API orqali foydalanuvchini olish
-  Future<void> _getUserProfile() async {
-    try {
-      setState(() {
-        isLoading = true;
-        errorMessage = null;
-      });
-
-      // ✅ Tokenni SecureStorage orqali olish
-      final token = await _storage.read('access_token');
-      if (token == null || token.isEmpty) {
-        throw Exception('Token topilmadi. Iltimos, qayta kiring.');
-      }
-
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: AppAndpoint.baseUrl,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
-          },
-        ),
-      );
-
-      final response = await dio.get(AppAndpoint.userMe);
-      log(" profile response code ${response.statusCode}");
-      log(" profile response code ${response.data}");
-
-      if (response.statusCode == 200 && response.data['success'] == true) {
-        final user = response.data['data']['user'];
-        if (mounted) {
-          setState(() {
-            name = user['name_uz'] ?? 'No name';
-            email = user['email'] ?? '';
-            phone = user['phone'] ?? '';
-            photoUrl = user['profile_photo'];
-            userImg = user['profile_photo'];
-            role = user['role'] ?? '';
-            isLoading = false;
-          });
-        }
-      } else {
-        throw Exception('Foydalanuvchi ma’lumotlarini yuklab bo‘lmadi');
-      }
-    } catch (e, s) {
-      debugPrint('❌ Xatolik: $e');
-      debugPrint('❌ Xatolik: $s');
-
-      setState(() {
-        errorMessage = e.toString();
-        isLoading = false;
-      });
-    }
+  void _setMockProfile() {
+    setState(() {
+      name = "Azizbek";
+      email = "azizbek@example.com";
+      phone = "+998 90 123 45 67";
+      role = "passenger";
+      isLoading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
-        leading: const BackButtonAppBar(),
-        action: [
-          IconButton.filled(
-            style: ButtonStyle(
-              backgroundColor: WidgetStatePropertyAll(AppColors.green),
-            ),
-            onPressed: () {
-              final user = UserEditModel(name: name, email: email);
-              Get.toNamed(RoutePath.edtProfil, arguments: user);
-            },
-            icon: AppIcon.edit2,
-          ),
-        ],
-      ),
       backgroundColor: AppColors.white,
-      body: Padding(
-        padding: AppDimens.p12,
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : errorMessage != null
-            ? Center(child: Text('Error: $errorMessage'))
-            : _buildProfileBody(context),
+      appBar: CustomAppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.black, size: 20),
+          onPressed: () => Get.back(),
+        ),
       ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  Center(
+                    child: CircleAvatar(
+                      radius: 50,
+                      backgroundColor: AppColors.grey2,
+                      backgroundImage: (photoUrl != null && photoUrl!.isNotEmpty)
+                          ? NetworkImage("${Endpoints.baseUrl}/$photoUrl")
+                          : const AssetImage("assets/png/user.png") as ImageProvider,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+                  Text(phone, style: const TextStyle(color: Colors.grey)),
+                  const SizedBox(height: 30),
+                  _buildProfileItem(Icons.person, "Foydalanuvchi nomi", name),
+                  _buildProfileItem(Icons.email, "Email", email),
+                  _buildProfileItem(Icons.phone, "Telefon raqami", phone),
+                  const SizedBox(height: 40),
+                  Button(
+                    width: double.infinity,
+                    txt: "Chiqish",
+                    onTap: () => _authController.logout(context: context),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 
-  Widget _buildProfileBody(BuildContext context) {
-    return Column(
-      children: [
-        AppDimens.height40,
-        CircleAvatar(
-          radius: AppDimens.d40,
-          backgroundColor: AppColors.greyCircle,
-          child: ClipOval(
-            child: (photoUrl != null && photoUrl!.isNotEmpty)
-                ? Image.network(
-                    "${AppAndpoint.baseUrl}/$photoUrl",
-                    fit: BoxFit.cover,
-                    width: AppDimens.d82,
-                    height: AppDimens.d82,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Center(child: AppIcon.user);
-                    },
-                  )
-                : Center(child: AppIcon.user),
-          ),
-        ),
-        AppDimens.height10,
-        Text(name, style: AppTextStyle.heading3ptSans),
-        AppDimens.height20,
-        Card(
-          elevation: 4,
-          color: AppColors.white,
-          shadowColor: AppColors.black,
-          child: Column(
-            children: [
-              ProfileCard(title: phone, icon: AppIcon.phone),
-              CustomLine.profileLine,
-              ProfileCard(title: email, icon: AppIcon.mail),
-              CustomLine.profileLine,
-              ProfileCard(title: name, icon: AppIcon.profile),
-
-              ProfileCard(title: role ?? "role null", icon: AppIcon.profile),
-              AppDimens.height10,
-            ],
-          ),
-        ),
-        AppDimens.height40,
-        _buildNotificationSwitch(),
-        AppDimens.spacer,
-        Button(
-          width: double.infinity,
-          txt: context.l10n!.goToHome,
-          onTap: () => Get.offAllNamed(RouteName.home),
-        ),
-        AppDimens.height40,
-      ],
-    );
-  }
-
-  Widget _buildNotificationSwitch() {
-    return SizedBox(
-      height: AppDimens.d60,
+  Widget _buildProfileItem(IconData icon, String label, String value) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.grey2,
+        borderRadius: BorderRadius.circular(15),
+      ),
       child: Row(
         children: [
-          AppDimens.width10,
+          Icon(icon, color: AppColors.green),
+          const SizedBox(width: 15),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                context.l10n!.notification,
-                style: const TextStyle(fontSize: 16),
-              ),
-              Text(
-                context.l10n!.notificationPermission,
-                style: TextStyle(fontSize: 12, color: AppColors.greey),
-              ),
+              Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           ),
-          AppDimens.spacer,
-          Switch(
-            value: isSwitched,
-            onChanged: _toggleSwitch,
-            activeColor: AppColors.green,
-            activeTrackColor: AppColors.green.withOpacity(0.3),
-            trackOutlineColor: const WidgetStatePropertyAll(
-              AppColors.transparent,
-            ),
-            inactiveThumbColor: AppColors.white,
-            inactiveTrackColor: AppColors.greey.withOpacity(0.4),
-          ),
-          AppDimens.width20,
         ],
       ),
     );

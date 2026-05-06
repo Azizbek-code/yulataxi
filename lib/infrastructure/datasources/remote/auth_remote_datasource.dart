@@ -1,68 +1,39 @@
 import 'dart:developer';
-
-import 'package:get/get_navigation/get_navigation.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 
 class AuthRemoteDataSource {
   final Dio dio;
   AuthRemoteDataSource(this.dio);
 
-  Future<LoginResponseModel> loginWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    final url = '${AppAndpoint.baseUrl}/auth/login/email';
-
-    final response = await dio.post(
-      url,
-      data: {'email': email, 'password': password},
-    );
-
-    if (response.statusCode == 201 || response.statusCode == 200) {
-      return LoginResponseModel.fromJson(response.data);
-    } else if (response.statusCode == 409) {
-      throw Exception('User already exists');
-    } else {
-      throw Exception('Login failed: ${response.statusCode}');
-    }
-  }
-
-  Future<LoginWithPhoneResponseModel> loginWithPhone({
+  Future<LoginWithPhoneResponseModel> login({
     required String phone,
     required String password,
   }) async {
-    // ✅ Phone formatni to'g'rilash (+ va bo'shliqlarni olib tashlash)
-    // final cleanPhone = phone.replaceAll('+', '').replaceAll(' ', '');
-
-    final url = '${AppAndpoint.baseUrl}/auth/login/phone';
-
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    log("📤 LOGIN PHONE API REQUEST");
-    log("");
-    log("🌐 URL: $url");
-    //log("📱 Phone: $phone → $cleanPhone");
-    log("🔑 Password: ${'*' * password.length}");
-    log("📦 Request body: {phone: $phone, password: ***}");
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+    log("📤 LOGIN REQUEST: {phone: $phone}");
 
     final response = await dio.post(
-      url,
+      Endpoints.login,
       data: {'phone': phone, 'password': password},
     );
 
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    log("📥 LOGIN PHONE API RESPONSE");
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    log("✅ Status: ${response.statusCode}");
-    log("📦 Response data: ${response.data}");
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
     if (response.statusCode == 201 || response.statusCode == 200) {
       return LoginWithPhoneResponseModel.fromJson(response.data);
-    } else if (response.statusCode == 409) {
-      throw Exception('User already exists');
     } else {
-      throw Exception('Login failed: ${response.statusCode}');
+      throw Exception(response.data['message'] ?? 'Login failed');
+    }
+  }
+
+  Future<void> sendOtp(String phone, String lang) async {
+    final response = await dio.post(Endpoints.sendOtp, data: {'phone': phone, 'lang': lang});
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(response.data['message'] ?? 'Failed to send OTP');
+    }
+  }
+
+  Future<void> verifyOtp(String phone, String otp) async {
+    final response = await dio.post(Endpoints.verifyOtp, data: {'phone': phone, 'otp': otp});
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(response.data['message'] ?? 'OTP verification failed');
     }
   }
 
@@ -72,86 +43,40 @@ class AuthRemoteDataSource {
     required String email,
     required String password,
     required String lang,
-    String? photoPath,
   }) async {
-    final url = '${AppAndpoint.baseUrl}/auth/register';
-
-    // ✅ Phone formatni to'g'rilash (+ belgisini olib tashlash)
-    final cleanPhone = phone.replaceAll('+', '').replaceAll(' ', '');
-
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    log("📤 REGISTER REQUEST (AuthRemoteDataSource)");
-    log("👤 Name: $name");
-    log("📱 Phone: $phone → $cleanPhone");
-    log("📧 Email: $email");
-    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
-    final formData = FormData.fromMap({
+    final response = await dio.post(Endpoints.register, data: {
       'name': name,
-      'phone': cleanPhone, // ✅ + belgisiz
+      'phone': phone,
       'email': email,
       'password': password,
       'lang': lang,
-      if (photoPath != null) 'photo': await MultipartFile.fromFile(photoPath),
     });
-
-    final response = await dio.post(url, data: formData);
-
-    log("📥 Response status: ${response.statusCode}");
-    log("📦 Response data: ${response.data}");
 
     if (response.statusCode == 201 || response.statusCode == 200) {
       return LoginResponseModel.fromJson(response.data);
-    } else if (response.statusCode == 409) {
-      throw Exception('User already exists');
     } else {
-      throw Exception('Registration failed: ${response.statusCode}');
+      throw Exception(response.data['message'] ?? 'Registration failed');
     }
   }
 
-  /// asosiy ishlaydigan forgot password shu
-  Future<ForgotPasswordResponseModel> forgotPassword({
-    required String email,
-    required String lang,
-  }) async {
-    try {
-      await EasyLoading.show();
+  Future<void> sendResetOtp(String phone, String lang) async {
+    final response = await dio.post(Endpoints.sendResetOtp, data: {'phone': phone, 'lang': lang});
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(response.data['message'] ?? 'Failed to send reset OTP');
+    }
+  }
 
-      final url = '${AppAndpoint.baseUrl}/auth/forgot-password';
-      log(
-        "Sending forgot password request to $url with email: $email, l10n: $lang",
-      );
+  Future<void> verifyResetOtp(String phone, String otp) async {
+    final response = await dio.post(Endpoints.verifyResetOtp, data: {'phone': phone, 'otp': otp});
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(response.data['message'] ?? 'Reset OTP verification failed');
+    }
+  }
 
-      final response = await dio.post(
-        url,
-        data: {'email': email, 'lang': lang},
-      );
-
-      log("Server response: ${response.data}");
-      log("Server response: ${response.statusCode}");
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        await EasyLoading.dismiss();
-
-        Get.toNamed(RoutePath.resetPassword, arguments: {'email': email});
-        //EasyLoading.show();
-        return response.data;
-      } else if (response.statusCode == 404) {
-        await EasyLoading.dismiss();
-
-        EasyLoading.showInfo(response.data);
-        throw Exception('User not found');
-      } else {
-        await EasyLoading.dismiss();
-        throw Exception(
-          'Forgot password failed: AuthRemoteDataSource ##### ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      await EasyLoading.dismiss();
-
-      log("Error in forgotPassword: AuthRemoteDataSource ---- $e");
-      rethrow;
+  Future<void> resetPassword(String phone, String password) async {
+    final response = await dio.post(Endpoints.resetPassword, data: {'phone': phone, 'password': password});
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(response.data['message'] ?? 'Password reset failed');
     }
   }
 }

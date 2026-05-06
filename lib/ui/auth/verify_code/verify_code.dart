@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 
 class VerifyCode extends StatefulWidget {
-  final String email;
+  final String email; // This is actually the phone number in our new flow
   const VerifyCode({super.key, required this.email});
 
   @override
@@ -14,22 +14,21 @@ class VerifyCode extends StatefulWidget {
 class _VerifyCodeState extends State<VerifyCode> {
   final StreamController<String> _codeController = StreamController<String>();
   String _code = "";
-  int _seconds = 60;
+  int _seconds = 120;
   Timer? _timer;
-  bool _isLoading = false;
-
-  final Dio _dio = Dio(
-    BaseOptions(baseUrl: AppAndpoint.baseUrl),
-  );
+  
+  final AuthController _authController = Get.find<AuthController>();
+  late String _type;
 
   @override
   void initState() {
     super.initState();
+    _type = Get.arguments['type'] ?? 'register';
     _startTimer();
   }
 
   void _startTimer() {
-    _seconds = 60;
+    _seconds = 120;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_seconds > 0) {
@@ -44,6 +43,9 @@ class _VerifyCodeState extends State<VerifyCode> {
     if (_code.length < 6) {
       setState(() => _code += value);
       _codeController.add(_code);
+      if (_code.length == 6) {
+        _verifyCode();
+      }
     }
   }
 
@@ -57,44 +59,10 @@ class _VerifyCodeState extends State<VerifyCode> {
   Future<void> _verifyCode() async {
     if (_code.length != 6) return;
 
-    setState(() => _isLoading = true);
-    try {
-      final response = await _dio.post(
-        "/otp/verify",
-        data: {"email": widget.email, "otp": _code, "lang": "uz"},
-      );
-
-      log("✅ Response: ${response.data}");
-
-      if (response.statusCode == 201 && response.data["success"] == true) {
-        if (!mounted) return;
-        Get.offAllNamed(RouteName.profile);
-      } else {
-        if (!mounted) return;
-        Get.offAllNamed(RouteName.profile);
-        // AppDialog.error(
-        //   context: context,
-        //   title: "Xatolik",
-        //   content: response.data["message"] ?? "Kod noto‘g‘ri",
-        // );
-      }
-    } on DioException catch (e) {
-      if (!mounted) return;
-      final msg = e.response?.data["message"] ?? "Server xatosi";
-      Get.offAllNamed(RouteName.profile);
-
-      //   AppDialog.error(context: context, title: "Xatolik", content: msg);
-      log("❌ Dio Error: ${e.response?.data}");
-    } catch (e) {
-      if (!mounted) return;
-      AppDialog.error(
-        context: context,
-        title: "Xatolik",
-        content: "Kutilmagan xato yuz berdi",
-      );
-      log("❌ Error: $e");
-    } finally {
-      setState(() => _isLoading = false);
+    if (_type == 'register') {
+      await _authController.verifyRegisterOtp(widget.email, _code);
+    } else {
+      await _authController.verifyResetOtp(widget.email, _code);
     }
   }
 
@@ -123,7 +91,7 @@ class _VerifyCodeState extends State<VerifyCode> {
               children: [
                 AppDimens.height20,
                 Text(
-                  "${context.l10n!.email} ${widget.email} ",
+                  "Tasdiqlash kodi yuborildi: ${widget.email}",
                   textAlign: TextAlign.center,
                   style: AppTextStyle.inter400,
                 ),
@@ -168,15 +136,18 @@ class _VerifyCodeState extends State<VerifyCode> {
 
                 _seconds > 0
                     ? Text(
-                        "${context.l10n!.input} ${_seconds.toString().padLeft(2, '0')}",
+                        "Kodni kiriting: ${_seconds.toString().padLeft(2, '0')}",
                         style: AppTextStyle.inter400Green,
                       )
                     : TextButton(
                         onPressed: () {
+                          if (_type == 'register') {
+                            _authController.sendRegisterOtp(widget.email, context);
+                          } else {
+                            _authController.sendResetOtp(widget.email);
+                          }
                           _startTimer();
-                          setState(() {
-                            _code = "";
-                          });
+                          setState(() => _code = "");
                           _codeController.add(_code);
                         },
                         child: Text(
@@ -187,11 +158,9 @@ class _VerifyCodeState extends State<VerifyCode> {
 
                 AppDimens.height20,
 
-                _isLoading
+                Obx(() => _authController.isLoading.value
                     ? const CircularProgressIndicator()
-                    : _code.length == 6
-                    ? Button(txt: context.l10n!.sendCode, onTap: _verifyCode)
-                    : const SizedBox(height: 56),
+                    : const SizedBox(height: 56)),
 
                 AppDimens.height20,
                 _buildKeypad(),
@@ -209,7 +178,7 @@ class _VerifyCodeState extends State<VerifyCode> {
       ['1', '2', '3'],
       ['4', '5', '6'],
       ['7', '8', '9'],
-      ['✓', '0', '⌫'],
+      ['', '0', '⌫'],
     ];
 
     return Column(
@@ -224,8 +193,8 @@ class _VerifyCodeState extends State<VerifyCode> {
                 onTap: () {
                   if (label == '⌫') {
                     _onBackspace();
-                  } else if (label == '✓') {
-                    _verifyCode();
+                  } else if (label == '') {
+                    // Empty
                   } else {
                     _onNumberTap(label);
                   }
@@ -234,20 +203,15 @@ class _VerifyCodeState extends State<VerifyCode> {
                   width: 80,
                   height: 80,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: label == '✓' ? AppColors.green2 : Colors.transparent,
-                    border: Border.all(color: AppColors.transparent),
+                    color: Colors.transparent,
                   ),
                   child: Text(
                     label,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 26,
-                      color: label == '✓'
-                          ? AppColors.green
-                          : label == '⌫'
-                          ? AppColors.greey
-                          : AppColors.black,
+                      color: AppColors.black,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

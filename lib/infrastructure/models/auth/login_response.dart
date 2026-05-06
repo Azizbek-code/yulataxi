@@ -1,4 +1,4 @@
-import 'user_model.dart';
+import '../user/user_response_model.dart';
 
 class LoginResponseModel {
   final UserModel user;
@@ -14,9 +14,8 @@ class LoginResponseModel {
   factory LoginResponseModel.fromJson(Map<String, dynamic> json) {
     return LoginResponseModel(
       user: UserModel.fromJson(json['user']),
-      // ✅ Ikkala formatni ham qabul qilish (camelCase va snake_case)
       accessToken: (json['accessToken'] ?? json['access_token']) as String? ?? '',
-      refreshToken: json['refreshToken'] as String? ?? '',
+      refreshToken: (json['refreshToken'] ?? json['refresh_token']) as String? ?? '',
     );
   }
 
@@ -25,6 +24,7 @@ class LoginResponseModel {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
   };
+
   @override
   String toString() {
     return "user $user";

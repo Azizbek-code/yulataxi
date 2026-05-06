@@ -1,5 +1,4 @@
 import 'dart:developer';
-
 import 'package:get/get.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 
@@ -14,42 +13,40 @@ class _SignInWithPhoneState extends State<SignInWithPhone> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  bool _obscure = false;
-
+  bool _obscure = true;
   final AuthController _authController = Get.find<AuthController>();
 
   @override
   void dispose() {
-    super.dispose();
     _passwordController.dispose();
     _phoneController.dispose();
+    super.dispose();
   }
 
   Future<void> _handleLogin() async {
     final rawPhone = _phoneController.text.trim();
     final password = _passwordController.text.trim();
-    log("phone number  $rawPhone");
 
-    log("phone number len ${rawPhone.length}");
-    if (rawPhone.isEmpty || password.isEmpty) {
+    if (rawPhone.length < 9 || password.isEmpty) {
       AppDialog.error(
         context: context,
-        content: context.l10n!.requiredInput,
+        content: "Telefon raqami va parolni kiriting",
         title: context.l10n!.error,
       );
       return;
     }
-    await _authController.loginWithPhoneNumber(
-      context: context,
-      phoneNumber: rawPhone,
+    
+    await _authController.loginWithPhone(
+      phone: rawPhone,
       password: password,
+      context: context,
     );
   }
 
   @override
   void initState() {
     super.initState();
-    _phoneController.text += "+9989";
+    _phoneController.text = "+998";
   }
 
   @override
@@ -60,14 +57,7 @@ class _SignInWithPhoneState extends State<SignInWithPhone> {
         leading: AppDimens.height10,
         action: [
           IconButton(
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: AppColors.transparent,
-                builder: (context) => const LanguageContainer(),
-              );
-            },
+            onPressed: () => openLanguageSheet(context),
             icon: buildLangIcon(context),
           ),
         ],
@@ -85,11 +75,9 @@ class _SignInWithPhoneState extends State<SignInWithPhone> {
               children: [
                 SizedBox(
                   width: AppDimens.d303,
-                  height: 650,
                   child: Column(
                     children: [
                       AppDimens.height40,
-
                       Input(
                         max: 13,
                         hintText: context.l10n!.inputPhone,
@@ -98,29 +86,30 @@ class _SignInWithPhoneState extends State<SignInWithPhone> {
                         controller: _phoneController,
                       ),
 
-                      // Password Input
                       Input(
                         hintText: context.l10n!.inputPassword,
                         controller: _passwordController,
                         obscureText: _obscure,
                         text: context.l10n!.parol,
                         icon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscure = !_obscure;
-                            });
-                          },
+                          onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
                             _obscure ? Icons.visibility_off : Icons.visibility,
                             color: AppColors.greey,
                           ),
                         ),
                       ),
+
                       Align(
                         alignment: Alignment.bottomRight,
                         child: TextButton(
-                          onPressed: () async {
-                            Get.toNamed(RoutePath.forgotPassword);
+                          onPressed: () {
+                             final phone = _phoneController.text.trim();
+                             if (phone.length < 9) {
+                               Get.snackbar("Xato", "Parolni tiklash uchun telefon raqamingizni kiriting", backgroundColor: AppColors.red, colorText: Colors.white);
+                               return;
+                             }
+                             _authController.sendResetOtp(phone);
                           },
                           child: Text(
                             context.l10n!.forgotPassword,
@@ -131,60 +120,35 @@ class _SignInWithPhoneState extends State<SignInWithPhone> {
 
                       AppDimens.height20,
 
-                      Obx(
-                        () => Button(
-                          txt: _authController.isLoading.value
-                              ? context.l10n!.loading
-                              : context.l10n!.signUp2,
-                          onTap: _authController.isLoading.value
-                              ? () {}
-                              : _handleLogin,
-                        ),
-                      ),
+                      Obx(() => Button(
+                        txt: _authController.isLoading.value
+                            ? context.l10n!.loading
+                            : context.l10n!.signIn,
+                        onTap: _authController.isLoading.value ? () {} : _handleLogin,
+                      )),
 
-                      SizedBox(
-                        width: AppDimens.d303,
-                        height: AppDimens.d71,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Expanded(child: CustomLine.divider1()),
-                            Text(
-                              context.l10n!.signUpInfo,
-                              textAlign: TextAlign.center,
-                              style: AppTextStyle.headingw700,
-                            ),
-                            AppDimens.width5,
-                            Expanded(child: CustomLine.divider1()),
-                          ],
-                        ),
-                      ),
+                      AppDimens.height20,
 
-                      AppDimens.height10,
-                      Center(
-                        child: IconButton(
-                          icon: AppIcon.gmail,
-                          onPressed: () => Get.offNamed(RouteName.signIn),
-
-                          highlightColor: AppColors.greey,
-                        ),
-                      ),
-                      AppDimens.spacer,
-
-                      // Sign Up Link
+                      // Register Link
                       RichText(
                         text: TextSpan(
                           children: [
                             TextSpan(
-                              text: context.l10n!.accaount,
+                              text: "Hisobingiz yo'qmi? ",
                               style: AppTextStyle.inter400,
                             ),
                             TextSpan(
                               text: context.l10n!.register,
                               style: AppTextStyle.inter400Green,
                               recognizer: TapGestureRecognizer()
-                                ..onTap = () =>
-                                    Get.offAllNamed(RoutePath.signUp),
+                                ..onTap = () {
+                                   final phone = _phoneController.text.trim();
+                                   if (phone.length < 9) {
+                                      Get.snackbar("Xato", "Ro'yxatdan o'tish uchun telefon raqamingizni kiriting", backgroundColor: AppColors.red, colorText: Colors.white);
+                                      return;
+                                   }
+                                   _authController.sendRegisterOtp(phone, context);
+                                },
                             ),
                           ],
                         ),

@@ -2,19 +2,24 @@ import 'package:get/get.dart';
 import 'package:yula/application/auth/auth_repository_impl.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/core/services/notification_service.dart';
+import 'package:yula/features/driver/controllers/driver_controller.dart';
+import 'package:yula/features/orders/orders_controller.dart';
+import 'package:yula/features/orders/order_socket_service.dart';
 
 class DependencyInjection {
   static void init() {
+    // 0️⃣ API Client va Storage
+    Get.put(ApiClient(), permanent: true);
+    Get.put(TokenStorage(), permanent: true);
+    Get.put(SocketService(), permanent: true);
+    Get.put(OrderSocketService(), permanent: true);
+
+    // Init OrderSocketService
+    Get.find<OrderSocketService>().init();
+
     // 1️⃣ Dio instance (asosiy API client)
     Get.lazyPut<Dio>(
-      () => Dio(
-        BaseOptions(
-          baseUrl: AppAndpoint.baseUrl, // ✅ Global base URL
-          connectTimeout: const Duration(seconds: 40),
-          receiveTimeout: const Duration(seconds: 40),
-          responseType: ResponseType.json,
-        ),
-      ),
+      () => Get.find<ApiClient>().dio,
       fenix: true,
     );
 
@@ -45,10 +50,6 @@ class DependencyInjection {
       () => LoginUseCase(Get.find<AuthRepository>()),
       fenix: true,
     );
-    Get.lazyPut<ForgotPasswordUseCase>(
-      () => ForgotPasswordUseCase(Get.find<AuthRepository>()),
-      fenix: true,
-    );
     Get.lazyPut<LogoutUseCase>(
       () => LogoutUseCase(Get.find<AuthRepository>()),
       fenix: true,
@@ -77,46 +78,24 @@ class DependencyInjection {
       fenix: true,
     );
 
-    // 6️⃣ User Remote Data Source
-    Get.lazyPut<UserRemoteDataSource>(
-      () => UserRemoteDataSource(
-        dio: Get.find<Dio>(),
-        secureStorage: Get.find<SecureStorageService>(),
-      ),
-      fenix: true,
-    );
-
-    // 8️⃣ User Controller
-    Get.lazyPut<UserController>(
-      () => UserController(Get.find<UserRepository>()),
-      fenix: true,
-    );
-
     // 9️⃣ Qo‘shimcha servislar va kontrollerlar
     Get.lazyPut<ImagePickerService>(() => ImagePickerService(), fenix: true);
     Get.lazyPut<CallService>(() => CallServiceImpl(), fenix: true);
     //Get.lazyPut<ChatController>(() => ChatController(), fenix: true);
     Get.lazyPut<LocationController>(() => LocationController(), fenix: true);
-    Get.lazyPut<ConnectivityController>(
-      () => ConnectivityController(),
-      fenix: true,
-    );
+    Get.lazyPut<OrdersController>(() => OrdersController(), fenix: true);
+    Get.lazyPut<DriverController>(() => DriverController(), fenix: true);
 
     Get.put<AuthController>(
       AuthController(
-        loginUseCase: Get.find<LoginUseCase>(),
-        logoutUseCase: Get.find<LogoutUseCase>(),
-        forgotPasswordUseCase: Get.find<ForgotPasswordUseCase>(),
+        authRepository: Get.find<AuthRepository>(),
         secureStorage: Get.find<SecureStorageService>(),
       ),
-      permanent: true, // saqlanadi
+      permanent: true,
     );
 
     //  Locale Controller (til sozlamalari)
     Get.put(LocaleController(), permanent: true);
-    // ✅ Bu controllerlar faqat kerak bo'lganda yuklanadi
-    Get.lazyPut<ImagePickerService>(() => ImagePickerService(), fenix: true);
-    Get.lazyPut<CallService>(() => CallServiceImpl(), fenix: true);
 
     //  Chat Service & Controller
     Get.lazyPut<ChatService>(
