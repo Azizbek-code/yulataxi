@@ -8,11 +8,13 @@ export 'package:yula/core/services/chat_service.dart';
 
 export 'package:yula/infrastructure/models/chat/chat_models.dart';
 
-export 'package:yula/infrastructure/models/create_order/order_response.dart';
+export 'package:yula/infrastructure/models/create_order/order_response.dart' hide Order;
 
 //export 'package:yula/infrastructure/models/create_order/order_response.dart';
 
 export 'package:yula/infrastructure/controller/location_socket_controller/location_socket_controller.dart';
+
+export 'package:yula/features/orders/orders_controller.dart';
 
 export 'package:yula/application/order/order_repository.dart';
 

@@ -24,7 +24,8 @@ class AuthRemoteDataSource {
   }
 
   Future<void> sendOtp(String phone, String lang) async {
-    final response = await dio.post(Endpoints.sendOtp, data: {'phone': phone, 'lang': lang});
+    // Documentation 1.1 uses only phone, but keeping lang as it might be supported
+    final response = await dio.post(Endpoints.sendOtp, data: {'phone': phone, 'language': lang});
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(response.data['message'] ?? 'Failed to send OTP');
     }
@@ -49,7 +50,7 @@ class AuthRemoteDataSource {
       'phone': phone,
       'email': email,
       'password': password,
-      'lang': lang,
+      'language': lang, // Matches Doc 1.5
     });
 
     if (response.statusCode == 201 || response.statusCode == 200) {
@@ -60,7 +61,7 @@ class AuthRemoteDataSource {
   }
 
   Future<void> sendResetOtp(String phone, String lang) async {
-    final response = await dio.post(Endpoints.sendResetOtp, data: {'phone': phone, 'lang': lang});
+    final response = await dio.post(Endpoints.sendResetOtp, data: {'phone': phone, 'language': lang});
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(response.data['message'] ?? 'Failed to send reset OTP');
     }
@@ -74,7 +75,10 @@ class AuthRemoteDataSource {
   }
 
   Future<void> resetPassword(String phone, String password) async {
-    final response = await dio.post(Endpoints.resetPassword, data: {'phone': phone, 'password': password});
+    final response = await dio.post(Endpoints.resetPassword, data: {
+      'phone': phone, 
+      'new_password': password // Matches Doc 1.8
+    });
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(response.data['message'] ?? 'Password reset failed');
     }

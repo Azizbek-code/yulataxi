@@ -18,28 +18,70 @@ class DriverController extends GetxController {
   void onInit() {
     super.onInit();
     _setupDriverListeners();
+    _fetchActiveOrder();
+  }
+
+  Future<void> _fetchActiveOrder() async {
+    try {
+      isLoading.value = true;
+      final response = await _apiClient.get(Endpoints.activeOrders);
+      if (response.statusCode == 200 && response.data['data'] != null) {
+        final orderData = response.data['data'];
+        if (orderData is Map && orderData.isNotEmpty) {
+           activeOrder.value = Order.fromJson(orderData as Map<String, dynamic>);
+           // If there is an active order, resume tracking if driverId is available
+           final driverId = Get.find<AuthController>().currentUser.value?.id;
+           if (driverId != null) {
+             _locationService.startTracking(
+               orderId: activeOrder.value!.id,
+               driverId: driverId,
+             );
+           }
+        }
+      }
+    } catch (e) {
+      log("Fetch active order error: $e");
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void _setupDriverListeners() {
     _socketService.onNewOrderRequest = (data) {
-      if (!isOnline.value) return;
-      log("🔔 New order request for driver: $data");
+      log("🔔 Socket: New order request received: $data");
+      if (!isOnline.value) {
+        log("⚠️ Driver is offline, ignoring request");
+        return;
+      }
       _showRequestDialog(data);
     };
   }
 
   void toggleOnline() {
     isOnline.value = !isOnline.value;
+    log("🔄 Driver online status changed: ${isOnline.value}");
+    
+    final userId = Get.find<AuthController>().currentUser.value?.id;
+    if (userId == null) {
+      log("❌ Cannot toggle online: User ID is null");
+      return;
+    }
+
     if (isOnline.value) {
-      final userId = Get.find<AuthController>().currentUser.value?.id;
-      if (userId != null) _socketService.register(userId);
+      _socketService.register(userId);
+      log("📡 Registered driver in socket: $userId");
+      // Online bo'lganda lokatsiya yuborishni boshlash (orderId siz)
+      _locationService.startTracking(driverId: userId);
+    } else {
+      log("⏹ Stopping tracking and unregistering");
+      _locationService.stopTracking();
     }
   }
 
   Future<void> updateStatus(String orderId, String status) async {
     try {
       isLoading.value = true;
-      final response = await _apiClient.put(
+      final response = await _apiClient.patch(
         Endpoints.updateOrderStatus(orderId),
         data: {'status': status},
       );
@@ -47,7 +89,7 @@ class DriverController extends GetxController {
       if (response.statusCode == 200) {
         if (status == 'completed' || status == 'cancelled') {
           activeOrder.value = null;
-          _locationService.stopTracking();
+minutes          _locationService.stopTracking(); 
         } else {
           // Statusni lokal yangilash
           activeOrder.value = Order.fromJson(response.data['data']);
@@ -95,10 +137,40 @@ class DriverController extends GetxController {
       final response = await _apiClient.post(Endpoints.completeOrder(orderId));
       if (response.statusCode == 200) {
         activeOrder.value = null;
+        await _locationService.stopTracking();
         Get.snackbar("Muvaffaqiyatli", "Safar yakunlandi. Hisobingizga pul o'tkazildi");
       }
     } catch (e) {
       log("Finish order error: $e");
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> acceptOrder(String orderId) async {
+    try {
+      isLoading.value = true;
+      final driverId = Get.find<AuthController>().currentUser.value?.id;
+      if (driverId == null) return;
+
+      final response = await _apiClient.post(
+        Endpoints.acceptOrder(orderId, driverId),
+      );
+
+      if (response.statusCode == 200) {
+        activeOrder.value = Order.fromJson(response.data['data']);
+        
+        // Socket orqali ham xabar yuborish
+        _socketService.acceptOrder(orderId, driverId);
+
+        _locationService.startTracking(
+          orderId: orderId,
+          driverId: driverId,
+        );
+      }
+    } catch (e) {
+      log("Accept order error: $e");
+      Get.snackbar("Xatolik", "Buyurtmani qabul qilib bo'lmadi");
     } finally {
       isLoading.value = false;
     }
@@ -134,7 +206,9 @@ class DriverController extends GetxController {
                       style: ElevatedButton.styleFrom(backgroundColor: AppColors.green),
                       onPressed: () {
                         Get.back();
-                        acceptOrder(data['order_id']);
+                        if (data['order_id'] != null) {
+                          acceptOrder(data['order_id'].toString());
+                        }
                       },
                       child: const Text("Qabul qilish", style: TextStyle(color: Colors.white)),
                     ),

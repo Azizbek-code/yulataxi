@@ -115,7 +115,14 @@ class _ProfileState extends State<Profile> {
                   _buildProfileItem(Icons.person, "Foydalanuvchi nomi", name),
                   _buildProfileItem(Icons.email, "Email", email),
                   _buildProfileItem(Icons.phone, "Telefon raqami", phone),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 20),
+                  if (_authController.isDriver)
+                    Button(
+                      width: double.infinity,
+                      txt: "Haydovchi Paneli",
+                      onTap: () => Get.toNamed(RoutePath.driver),
+                    ),
+                  const SizedBox(height: 20),
                   Button(
                     width: double.infinity,
                     txt: "Chiqish",

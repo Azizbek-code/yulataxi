@@ -14,9 +14,6 @@ class DependencyInjection {
     Get.put(SocketService(), permanent: true);
     Get.put(OrderSocketService(), permanent: true);
 
-    // Init OrderSocketService
-    Get.find<OrderSocketService>().init();
-
     // 1️⃣ Dio instance (asosiy API client)
     Get.lazyPut<Dio>(
       () => Get.find<ApiClient>().dio,

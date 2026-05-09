@@ -1,36 +1,37 @@
 import 'package:yula/core/api/endpoints.dart';
+import 'package:yula/config/environment.dart';
 
 sealed class AppAndpoint {
-  static const baseUrl = Endpoints.baseUrl;
+  static String get baseUrl => Endpoints.baseUrl;
 
   //! auth
-  static const sendOtp = Endpoints.sendOtp;
-  static const verifyOtp = Endpoints.verifyOtp;
-  static const register = Endpoints.register;
-  static const login = Endpoints.login;
+  static String get sendOtp => Endpoints.sendOtp;
+  static String get verifyOtp => Endpoints.verifyOtp;
+  static String get register => Endpoints.register;
+  static String get login => Endpoints.login;
   
-  static const sendResetOtp = Endpoints.sendResetOtp;
-  static const verifyResetOtp = Endpoints.verifyResetOtp;
-  static const resetPassword = Endpoints.resetPassword;
+  static String get sendResetOtp => Endpoints.sendResetOtp;
+  static String get verifyResetOtp => Endpoints.verifyResetOtp;
+  static String get resetPassword => Endpoints.resetPassword;
 
   //!user
-  static const userMe = Endpoints.me;
-  static const updateUserImg = "/api/user/update-avatar"; // Missing in new Endpoints
+  static String get userMe => Endpoints.me;
+  static const updateUserImg = "/api/user/update-avatar";
 
   // ! taxi categories
-  static const taxiCategories = Endpoints.categories;
+  static String get taxiCategories => Endpoints.categories;
 
   //!Location Service
-  static const savePassangerServiceFullUrl = "wss://yulla.uz/ws/location";
+  static String get savePassangerServiceFullUrl => "${Environment.wsBaseUrl}/ws/location";
 
-  static const taxiLocationSaveDriver = Endpoints.saveDriverLocation;
+  static String get taxiLocationSaveDriver => Endpoints.saveDriverLocation;
 
-  static const nearbyDrivers = "/drivers/nearby"; // Missing in new Endpoints
+  static const nearbyDrivers = "/drivers/nearby";
 
   //! chat
-  static const chatList = Endpoints.myChats;
+  static String get chatList => Endpoints.myChats;
 
   //! order
-  static const taxiOrderCreate = Endpoints.createOrder;
-  static const orderHistory = Endpoints.myOrders;
+  static String get taxiOrderCreate => Endpoints.createOrder;
+  static String get orderHistory => Endpoints.myOrders;
 }

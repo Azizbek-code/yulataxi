@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:get/get.dart';
+import 'package:yula/features/orders/orders_controller.dart';
 
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/core/widgets/card/card.dart';
@@ -104,12 +105,30 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
     setState(() => _isCreatingOrder = true);
 
     try {
-      log('📤 Order yaratilmoqda (Mock Mode)...');
-      
-      await Future.delayed(const Duration(seconds: 1)); // Simulating network
+      final OrdersController ordersController = Get.find<OrdersController>();
+      final String method = _isCard ? 'card' : 'cash';
 
-      final orderId = "mock_order_${DateTime.now().millisecondsSinceEpoch}";
-      final userId = await _storage.read('userId') ?? 'mock_user_123';
+      log('📤 Order yaratilmoqda...');
+
+      final result = await _taxiRepo.createOrder(
+        request: CreateOrderRequest(
+          startLat: _startLatitude.toString(),
+          startLng: _startLongitude.toString(),
+          endLat: _endLatitude.toString(),
+          endLng: _endLongitude.toString(),
+          taxiCategoryId: selectedTaxiId,
+          paymentMethod: method,
+          promoCode: _promoCode.isNotEmpty ? _promoCode : null,
+        ),
+        token: _token!,
+      );
+
+      final orderId = result.data.order.id;
+      final userId = await _storage.read('userId') ?? '';
+
+      // Update OrdersController state
+      ordersController.currentOrderId.value = orderId;
+      ordersController.orderStatus.value = 'pending';
 
       if (!mounted) return;
 
@@ -119,7 +138,7 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
 
       await Future.delayed(const Duration(milliseconds: 300));
 
-      log("🚖 Searching taxi sheet ochilmoqda (Mock)...");
+      log("🚖 Searching taxi sheet ochilmoqda...");
 
       Get.bottomSheet(
         SearchingTaxi(
@@ -131,17 +150,12 @@ class _SheetHandleBarState extends State<SheetHandleBar> {
         ),
         isScrollControlled: true,
         backgroundColor: AppColors.transparent,
-        isDismissible: true,
+        isDismissible: false,
         enableDrag: false,
-      );
-
-      Get.snackbar(
-        'Buyurtma qabul qilindi',
-        'Haydovchi izlanmoqda...',
-        backgroundColor: AppColors.green,
       );
     } catch (e) {
       log('❌ Order yaratishda xatolik: $e');
+      Get.snackbar('Xatolik', 'Buyurtma berishda xato: $e', backgroundColor: AppColors.red, colorText: Colors.white);
     } finally {
       if (mounted) {
         setState(() => _isCreatingOrder = false);

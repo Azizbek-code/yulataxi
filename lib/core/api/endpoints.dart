@@ -1,6 +1,9 @@
+import 'package:yula/config/environment.dart';
+
 class Endpoints {
   static const String _prefix = '/api';
-  static const String baseUrl = 'http://192.168.0.106:3000';
+  static String get baseUrl => Environment.apiBaseUrl;
+  static String get wsUrl => Environment.wsBaseUrl;
 
   // ========== AUTH ==========
   static const String sendOtp = '$_prefix/auth/send-otp';
@@ -77,7 +80,4 @@ class Endpoints {
   static String markAsRead(String id) => '$_prefix/notifications/$id/read';
   static const String markAllAsRead = '$_prefix/notifications/read-all';
   static String deleteNotification(String id) => '$_prefix/notifications/$id';
-
-  // ========== WEBSOCKET ==========
-  static const String wsUrl = 'ws://192.168.0.106:3000';
 }

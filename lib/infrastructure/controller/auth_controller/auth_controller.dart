@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:yula/application/auth/auth_repository_impl.dart';
 import 'package:yula/core/all_file_path/all_file_path.dart';
 import 'package:yula/core/services/fcm_service.dart';
+import 'package:yula/features/orders/order_socket_service.dart';
 
 class AuthController extends GetxController {
   final AuthRepository authRepository;
@@ -66,6 +67,10 @@ class AuthController extends GetxController {
         // FCM tokenni yangilash
         await FcmService.triggerTokenUpdate();
 
+        // Init Order Socket
+        Get.find<OrderSocketService>().init(userId: user.id);
+        Get.find<SocketService>().connect(token);
+
         return true;
       } else {
         _clearAuth();
@@ -102,8 +107,13 @@ class AuthController extends GetxController {
       isAuthenticated.value = true;
       userRegisterCheck.value = true;
 
-      // FCM tokenni yangilash
-      await FcmService.triggerTokenUpdate();
+      // Init FCM
+      final token = await secureStorage.read('access_token');
+      if (token != null) {
+        await FcmService.init(accessToken: token, lang: globalL10n);
+        Get.find<OrderSocketService>().init(userId: response.user.id);
+        Get.find<SocketService>().connect(token);
+      }
 
       Get.offAllNamed(RoutePath.home);
       EasyLoading.dismiss();
@@ -170,8 +180,13 @@ class AuthController extends GetxController {
       isAuthenticated.value = true;
       userRegisterCheck.value = true;
 
-      // FCM tokenni yangilash
-      await FcmService.triggerTokenUpdate();
+minutes      // Init FCM
+      final token = await secureStorage.read('access_token');
+      if (token != null) {
+        await FcmService.init(accessToken: token, lang: globalL10n);
+        Get.find<OrderSocketService>().init(userId: response.user.id);
+        Get.find<SocketService>().connect(token);
+      }
 
       EasyLoading.dismiss();
       Get.offAllNamed(RoutePath.home);

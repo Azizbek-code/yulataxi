@@ -1,6 +1,6 @@
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
+    // id("com.google.gms.google-services")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
@@ -45,6 +45,6 @@ flutter {
 }
 
 dependencies {
-    implementation("com.yandex.android:maps.mobile:4.6.1-full")
-    add("coreLibraryDesugaring", "com.android.tools:desugar_jdk_libs:2.0.4")
+    implementation("com.yandex.android:maps.mobile:4.7.0-full")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 }

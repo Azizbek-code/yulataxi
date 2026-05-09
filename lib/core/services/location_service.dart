@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:developer';
+import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:yula/infrastructure/models/location/location_model.dart';
+import 'package:yula/config/environment.dart';
 import '../api/api_client.dart';
 import '../api/endpoints.dart';
+import 'socket_service.dart';
 
 class LocationService {
   final _apiClient = ApiClient();
@@ -34,16 +37,30 @@ class LocationService {
   }
 
   Future<void> startTracking({
-    required String orderId,
+    String? orderId,
     required String driverId,
   }) async {
     _orderId = orderId;
 
+    // SocketService dan socket ni olish (agar setSocket qilinmagan bo'lsa)
+    if (_socket == null || !_socket!.connected) {
+      try {
+        final socketService = Get.find<SocketService>();
+        if (socketService.isConnected) {
+          _socket = socketService.socket;
+        }
+      } catch (e) {
+        log('SocketService topilmadi yoki ulanmagan: $e');
+      }
+    }
+
     // Permission so'rash
     await requestPermission();
 
-    // To'xtatish agar oldinroq boshlangan bo'lsa
+    // Avvalgi subscriptionni to'xtatish (agar bo'lsa)
     await stopTracking();
+
+    log('🚀 Lokatsiya kuzatish boshlandi: driverId=$driverId, orderId=$_orderId');
 
     // Real-time stream
     _positionSubscription = Geolocator.getPositionStream(
@@ -60,10 +77,12 @@ class LocationService {
           'speed': position.speed,
           'bearing': position.heading,
           'orderId': _orderId,
+          'driverId': driverId,
         });
+        log('📤 WebSocket orqali lokatsiya yuborildi: ${position.latitude}, ${position.longitude}');
       }
 
-      // HTTP orqali database ga saqlash (har 10 sekundda)
+      // HTTP orqali database ga saqlash
       await _saveLocationToDatabase(
         driverId: driverId,
         lat: position.latitude,
@@ -78,7 +97,7 @@ class LocationService {
     await _positionSubscription?.cancel();
     _positionSubscription = null;
     _orderId = null;
-    log('📍 Tracking to‘xtatildi');
+    log('⏹ Lokatsiya kuzatish to\'xtatildi');
   }
 
   Future<void> _saveLocationToDatabase({
@@ -92,8 +111,8 @@ class LocationService {
       await _apiClient.post(
         Endpoints.saveDriverLocation,
         data: {
-          'driverId': driverId,
-          'orderId': _orderId,
+          'driver_id': driverId, // Updated for backend compatibility
+          'order_id': _orderId,  // Matches Doc 7.1
           'lat': lat,
           'lng': lng,
           'speed': speed,
@@ -117,7 +136,9 @@ class LocationService {
 
     try {
       return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.bestForNavigation,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+        ),
       );
     } catch (e) {
       log("❌ LocationService Error: $e");
@@ -153,7 +174,7 @@ class LocationSocketService {
       log("🔗 Socket.io ulanmoqda...");
 
       _socket = IO.io(
-        'wss://yulla.uz',
+        Environment.wsBaseUrl,
         IO.OptionBuilder()
             .setTransports(['websocket']) // Faqat WebSocket orqali
             .disableAutoConnect()

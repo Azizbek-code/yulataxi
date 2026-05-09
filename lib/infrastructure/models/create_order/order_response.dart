@@ -11,9 +11,9 @@ class OrderResponse {
 
   factory OrderResponse.fromJson(Map<String, dynamic> json) {
     return OrderResponse(
-      success: json['success'],
-      message: json['message'],
-      data: OrderData.fromJson(json['data']),
+      success: json['success'] ?? false,
+      message: json['message'] ?? '',
+      data: OrderData.fromJson(json['data'] ?? {}),
     );
   }
   @override
@@ -35,7 +35,7 @@ class OrderData {
 
   factory OrderData.fromJson(Map<String, dynamic> json) {
     return OrderData(
-      order: Order.fromJson(json['order']),
+      order: Order.fromJson(json['order'] ?? {}),
       drivers: json['drivers'] ?? [],
       promoApplied: json['promoApplied'] ?? false,
     );
@@ -70,18 +70,24 @@ class Order {
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
+    double parseDouble(dynamic value) {
+      if (value == null) return 0.0;
+      if (value is num) return value.toDouble();
+      return double.tryParse(value.toString()) ?? 0.0;
+    }
+
     return Order(
-      id: json['id'],
-      userId: json['user_id'],
-      startLat: double.parse(json['start_lat']),
-      startLng: double.parse(json['start_lng']),
-      endLat: double.parse(json['end_lat']),
-      endLng: double.parse(json['end_lng']),
-      distanceKm: double.parse(json['distance_km']),
-      durationMin: double.parse(json['duration_min']),
-      price: double.parse(json['price']),
-      status: json['status'],
-      createdAt: json['created_at'],
+      id: json['id']?.toString() ?? '',
+      userId: (json['user_id'] ?? json['userId'])?.toString() ?? '',
+      startLat: parseDouble(json['start_lat']),
+      startLng: parseDouble(json['start_lng']),
+      endLat: parseDouble(json['end_lat']),
+      endLng: parseDouble(json['end_lng']),
+      distanceKm: parseDouble(json['distance_km']),
+      durationMin: parseDouble(json['duration_min']),
+      price: parseDouble(json['price']),
+      status: json['status']?.toString() ?? 'pending',
+      createdAt: (json['created_at'] ?? json['createdAt'])?.toString() ?? DateTime.now().toIso8601String(),
     );
   }
   @override
