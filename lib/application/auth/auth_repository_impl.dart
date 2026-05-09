@@ -69,7 +69,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   Future<void> _saveTokens(String access, String refresh) async {
     await secureStorage.write('access_token', access);
-    await secureStorage.write('refreshToken', refresh);
+    await secureStorage.write('refresh_token', refresh);
   }
 
   @override

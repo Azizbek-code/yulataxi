@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/secure_storage_service.dart';
 import 'interceptors.dart';
 import 'endpoints.dart';
 
@@ -7,7 +7,7 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
 
   late Dio _dio;
-  final _secureStorage = const FlutterSecureStorage();
+  final _secureStorage = SecureStorageService();
 
   factory ApiClient() {
     return _instance;
@@ -62,6 +62,15 @@ class ApiClient {
     return _dio.put(path, data: data, options: options);
   }
 
+  // PATCH
+  Future<Response> patch(
+    String path, {
+    dynamic data,
+    Options? options,
+  }) async {
+    return _dio.patch(path, data: data, options: options);
+  }
+
   // DELETE
   Future<Response> delete(
     String path, {
@@ -74,13 +83,13 @@ class ApiClient {
   // Authorization Header qo'sh
   Future<void> setAuthToken(String token) async {
     _dio.options.headers['Authorization'] = 'Bearer $token';
-    await _secureStorage.write(key: 'access_token', value: token);
+    await _secureStorage.write('access_token', token);
   }
 
   // Token olib tashlash
   Future<void> clearAuthToken() async {
     _dio.options.headers.remove('Authorization');
-    await _secureStorage.delete(key: 'access_token');
-    await _secureStorage.delete(key: 'refresh_token');
+    await _secureStorage.delete('access_token');
+    await _secureStorage.delete('refresh_token');
   }
 }

@@ -103,8 +103,7 @@ class TaxiRepository {
 
       log("❌ Order cancel qilinyapti: $_orderId");
 
-      const endpoint = '/orders/update-status';
-      final url = '$endpoint/$_orderId';
+      final url = Endpoints.updateOrderStatus(_orderId);
       
       log("📍 URL: $url");
       log("📦 Data: {status: cancelled}");

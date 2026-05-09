@@ -10,7 +10,7 @@ class LocationSocketController extends GetxController {
 
   Future<void> createOrder() async {
     final dio = Dio();
-    const url = "${AppAndpoint.baseUrl}${AppAndpoint.taxiOrderCreate}";
+    final url = "${AppAndpoint.baseUrl}${AppAndpoint.taxiOrderCreate}";
     log("URL for web socket $url");
     try {
       final response = await dio.post(
@@ -108,9 +108,12 @@ class LocationSocketController extends GetxController {
       log("   Driver ID: $driverId");
       log("   Is Driver: $isDriver");
 
+      // 🎯 Environment'dan WebSocket URL'ni olish
+      final baseUrl = Environment.wsBaseUrl.replaceAll('ws://', 'http://').replaceAll('wss://', 'https://');
+
       // 🎯 Socket.io ulanishda query parameters yuborish
       socket = IO.io(
-        "https://yulla.uz/chat",
+        "$baseUrl/chat",
         IO.OptionBuilder()
             .setTransports(['websocket'])
             .enableReconnection()

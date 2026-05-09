@@ -52,6 +52,11 @@ class UserDrawer extends StatelessWidget {
               text: "Yozishmalar test",
               onTap: () => Get.toNamed(RoutePath.chatList),
             ),
+            if (Get.find<AuthController>().isDriver)
+              CustomDrawerButton(
+                text: "Haydovchi Paneli",
+                onTap: () => Get.toNamed(RoutePath.driver),
+              ),
 
             AppDimens.spacer,
             GestureDetector(

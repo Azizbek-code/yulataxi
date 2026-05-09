@@ -81,6 +81,11 @@ class OrderService {
       if (promoCode != null) 'promoCode': promoCode,
       'payment_method': paymentMethod,
     });
-    return res.data['data'];
+    return res.data['data'] ?? res.data;
+  }
+
+  Future<Map<String, dynamic>> getOrderById(String orderId) async {
+    final res = await _apiClient.get(Endpoints.orderById(orderId));
+    return res.data;
   }
 }

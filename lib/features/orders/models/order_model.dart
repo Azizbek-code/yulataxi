@@ -19,13 +19,19 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
-      id: json['id'],
-      status: json['status'],
-      from: OrderLocation.fromJson(json['from']),
-      to: OrderLocation.fromJson(json['to']),
+      id: json['id']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      from: json['from'] != null 
+          ? OrderLocation.fromJson(json['from']) 
+          : OrderLocation(address: json['start_address'] ?? 'Noma\'lum'),
+      to: json['to'] != null 
+          ? OrderLocation.fromJson(json['to']) 
+          : OrderLocation(address: json['end_address'] ?? 'Noma\'lum'),
       driver: json['driver'] != null ? Driver.fromJson(json['driver']) : null,
-      price: json['price']?.toDouble(),
-      createdAt: DateTime.parse(json['createdAt']),
+      price: (json['price'] as num?)?.toDouble(),
+      createdAt: json['createdAt'] != null 
+          ? DateTime.parse(json['createdAt']) 
+          : (json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now()),
     );
   }
 }
@@ -40,8 +46,8 @@ class OrderLocation {
   factory OrderLocation.fromJson(Map<String, dynamic> json) {
     return OrderLocation(
       address: json['address'] ?? '',
-      lat: json['lat']?.toDouble(),
-      lng: json['lng']?.toDouble(),
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -51,6 +57,8 @@ class Driver {
   final String name;
   final String phone;
   final String carNumber;
+  final String carModel;
+  final String carColor;
   final double rating;
 
   Driver({
@@ -58,16 +66,20 @@ class Driver {
     required this.name,
     required this.phone,
     required this.carNumber,
+    required this.carModel,
+    required this.carColor,
     required this.rating,
   });
 
   factory Driver.fromJson(Map<String, dynamic> json) {
     return Driver(
-      id: json['id'],
-      name: json['name'],
-      phone: json['phone'],
-      carNumber: json['carNumber'],
-      rating: json['rating']?.toDouble() ?? 0.0,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Haydovchi',
+      phone: json['phone']?.toString() ?? '',
+      carNumber: (json['car_number'] ?? json['carNumber'])?.toString() ?? "Noma'lum",
+      carModel: (json['car_model'] ?? json['carModel'])?.toString() ?? "Taxi",
+      carColor: (json['car_color'] ?? json['carColor'])?.toString() ?? "",
+      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }

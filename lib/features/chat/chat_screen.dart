@@ -41,7 +41,7 @@ class ChatScreen extends StatelessWidget {
 
   Widget _buildMessageBubble(ChatMessage msg) {
     return Align(
-      alignment: msg.isMe ? Alignment.centerRight : Alignment.leftCenter,
+      alignment: msg.isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

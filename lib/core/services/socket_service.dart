@@ -54,4 +54,6 @@ class SocketService {
   void disconnect() {
     socket.disconnect();
   }
+
+  bool get isConnected => socket.connected;
 }
