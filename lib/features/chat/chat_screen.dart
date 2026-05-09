@@ -3,16 +3,34 @@ import 'package:get/get.dart';
 import 'package:yula/core/constants/colors/app_colors.dart';
 import 'chat_controller.dart';
 
-class ChatScreen extends StatelessWidget {
+class ChatScreen extends StatefulWidget {
   final String chatId;
   const ChatScreen({super.key, required this.chatId});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.put(ChatController());
-    controller.setChatId(chatId);
-    final textController = TextEditingController();
+  State<ChatScreen> createState() => _ChatScreenState();
+}
 
+class _ChatScreenState extends State<ChatScreen> {
+  late final ChatController controller;
+  late final TextEditingController textController;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(ChatController());
+    controller.setChatId(widget.chatId);
+    textController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    textController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Chat"),
@@ -33,7 +51,7 @@ class ChatScreen extends StatelessWidget {
               },
             )),
           ),
-          _buildInputArea(textController, controller),
+          _buildInputArea(),
         ],
       ),
     );
@@ -41,7 +59,7 @@ class ChatScreen extends StatelessWidget {
 
   Widget _buildMessageBubble(ChatMessage msg) {
     return Align(
-      alignment: msg.isMe ? Alignment.centerRight : Alignment.leftCenter,
+      alignment: msg.isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -60,7 +78,7 @@ class ChatScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInputArea(TextEditingController textController, ChatController controller) {
+  Widget _buildInputArea() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -88,8 +106,10 @@ class ChatScreen extends StatelessWidget {
               child: IconButton(
                 icon: const Icon(Icons.send, color: Colors.white),
                 onPressed: () {
-                  controller.sendMessage(textController.text);
-                  textController.clear();
+                  if (textController.text.trim().isNotEmpty) {
+                    controller.sendMessage(textController.text);
+                    textController.clear();
+                  }
                 },
               ),
             ),

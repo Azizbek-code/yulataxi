@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -10,6 +11,7 @@ class LocationService {
   final _apiClient = ApiClient();
   IO.Socket? _socket;
   String? _orderId;
+  StreamSubscription<Position>? _positionSubscription;
 
   void setSocket(IO.Socket socket) {
     _socket = socket;
@@ -40,8 +42,11 @@ class LocationService {
     // Permission so'rash
     await requestPermission();
 
+    // To'xtatish agar oldinroq boshlangan bo'lsa
+    await stopTracking();
+
     // Real-time stream
-    Geolocator.getPositionStream(
+    _positionSubscription = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 10, // 10 metr o'zgarganda
@@ -67,6 +72,13 @@ class LocationService {
         bearing: position.heading,
       );
     });
+  }
+
+  Future<void> stopTracking() async {
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    _orderId = null;
+    log('📍 Tracking to‘xtatildi');
   }
 
   Future<void> _saveLocationToDatabase({

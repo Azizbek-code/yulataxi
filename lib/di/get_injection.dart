@@ -7,7 +7,7 @@ import 'package:yula/features/orders/orders_controller.dart';
 import 'package:yula/features/orders/order_socket_service.dart';
 
 class DependencyInjection {
-  static void init() {
+  static Future<void> init() async {
     // 0️⃣ API Client va Storage
     Get.put(ApiClient(), permanent: true);
     Get.put(TokenStorage(), permanent: true);
@@ -65,6 +65,7 @@ class DependencyInjection {
     Get.put(ConnectivityController(), permanent: true);
 
     Get.put(LocationService());
+    await Get.putAsync(() => FcmService().init());
     Get.lazyPut<UserRepository>(
       () => UserRepository(
         Get.find<UserRemoteDataSource>(),

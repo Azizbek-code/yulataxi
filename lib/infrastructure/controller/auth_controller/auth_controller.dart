@@ -63,8 +63,8 @@ class AuthController extends GetxController {
         isAuthenticated.value = true;
         userRegisterCheck.value = true;
 
-        // Init FCM
-        await FcmService.init(accessToken: token, lang: globalL10n);
+        // FCM tokenni yangilash
+        await FcmService.triggerTokenUpdate();
 
         return true;
       } else {
@@ -102,9 +102,8 @@ class AuthController extends GetxController {
       isAuthenticated.value = true;
       userRegisterCheck.value = true;
 
-      // Init FCM
-      final token = await secureStorage.read('access_token');
-      if (token != null) await FcmService.init(accessToken: token, lang: globalL10n);
+      // FCM tokenni yangilash
+      await FcmService.triggerTokenUpdate();
 
       Get.offAllNamed(RoutePath.home);
       EasyLoading.dismiss();
@@ -171,9 +170,8 @@ class AuthController extends GetxController {
       isAuthenticated.value = true;
       userRegisterCheck.value = true;
 
-      // Init FCM
-      final token = await secureStorage.read('access_token');
-      if (token != null) await FcmService.init(accessToken: token, lang: globalL10n);
+      // FCM tokenni yangilash
+      await FcmService.triggerTokenUpdate();
 
       EasyLoading.dismiss();
       Get.offAllNamed(RoutePath.home);
@@ -236,8 +234,7 @@ class AuthController extends GetxController {
     try {
       isLoading.value = true;
       
-      final token = await secureStorage.read('access_token');
-      if (token != null) await FcmService.logout(accessToken: token);
+      await FcmService.logout();
 
       await authRepository.logout();
       _clearAuth();

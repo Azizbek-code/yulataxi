@@ -33,6 +33,7 @@ class ChatController extends GetxController {
   }
 
   void setChatId(String id) {
+    if (currentChatId.value == id) return;
     currentChatId.value = id;
     messages.clear();
     // Fetch chat history from API if needed

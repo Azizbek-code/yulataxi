@@ -13,7 +13,7 @@ void main() async {
   );
   await dotenv.load(fileName: ".env");
   await GetStorage.init();
-  DependencyInjection.init();
+  await DependencyInjection.init();
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 

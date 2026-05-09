@@ -56,19 +56,20 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBAtLMCAWUnjOMyoTBam3vgXwJz0Cx7Zo4',
-    appId: '1:963314452021:android:ce9e4b600e19485b28937c', // Placeholder, needs actual ID
+    apiKey: 'AIzaSyCfxmdYq-YrLMiauhKKGUxlhRhY6wNpIv0',
+    appId: '1:963314452021:android:b79fe08245ffea6b28937c',
     messagingSenderId: '963314452021',
     projectId: 'yula-8a03b',
     storageBucket: 'yula-8a03b.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBAtLMCAWUnjOMyoTBam3vgXwJz0Cx7Zo4',
-    appId: '1:963314452021:ios:ce9e4b600e19485b28937c', // Placeholder, needs actual ID
+    apiKey: 'AIzaSyBGqv_Fbug49JpJ21PX-SqMYxP5jOJ7T5I',
+    appId: '1:963314452021:ios:1722071adc64617d28937c',
     messagingSenderId: '963314452021',
     projectId: 'yula-8a03b',
     storageBucket: 'yula-8a03b.firebasestorage.app',
     iosBundleId: 'com.Yula.yula',
   );
+
 }
