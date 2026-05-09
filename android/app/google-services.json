@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "963314452021",
+    "project_id": "yula-8a03b",
+    "storage_bucket": "yula-8a03b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:963314452021:android:b79fe08245ffea6b28937c",
+        "android_client_info": {
+          "package_name": "com.Yula.yula"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfxmdYq-YrLMiauhKKGUxlhRhY6wNpIv0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

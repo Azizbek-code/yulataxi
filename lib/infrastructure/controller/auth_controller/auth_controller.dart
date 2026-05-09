@@ -64,8 +64,8 @@ class AuthController extends GetxController {
         isAuthenticated.value = true;
         userRegisterCheck.value = true;
 
-        // Init FCM
-        await FcmService.init(accessToken: token, lang: globalL10n);
+        // FCM tokenni yangilash
+        await FcmService.triggerTokenUpdate();
 
         // Init Order Socket
         Get.find<OrderSocketService>().init(userId: user.id);
@@ -180,7 +180,7 @@ class AuthController extends GetxController {
       isAuthenticated.value = true;
       userRegisterCheck.value = true;
 
-      // Init FCM
+minutes      // Init FCM
       final token = await secureStorage.read('access_token');
       if (token != null) {
         await FcmService.init(accessToken: token, lang: globalL10n);
@@ -249,8 +249,7 @@ class AuthController extends GetxController {
     try {
       isLoading.value = true;
       
-      final token = await secureStorage.read('access_token');
-      if (token != null) await FcmService.logout(accessToken: token);
+      await FcmService.logout();
 
       await authRepository.logout();
       _clearAuth();

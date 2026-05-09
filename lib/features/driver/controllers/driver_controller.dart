@@ -89,7 +89,7 @@ class DriverController extends GetxController {
       if (response.statusCode == 200) {
         if (status == 'completed' || status == 'cancelled') {
           activeOrder.value = null;
-          _locationService.stopTracking(); 
+minutes          _locationService.stopTracking(); 
         } else {
           // Statusni lokal yangilash
           activeOrder.value = Order.fromJson(response.data['data']);
@@ -98,6 +98,34 @@ class DriverController extends GetxController {
       }
     } catch (e) {
       log("Update status error: $e");
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> acceptOrder(String orderId) async {
+    try {
+      isLoading.value = true;
+      final driverId = Get.find<AuthController>().currentUser.value?.id;
+      if (driverId == null) return;
+
+      final response = await _apiClient.post(
+        Endpoints.acceptOrder(orderId, driverId),
+      );
+
+      if (response.statusCode == 200) {
+        activeOrder.value = Order.fromJson(response.data['data']);
+        Get.snackbar("Muvaffaqiyatli", "Buyurtma qabul qilindi");
+
+        // Lokatsiya kuzatishni boshlash
+        _locationService.startTracking(
+          orderId: orderId,
+          driverId: driverId,
+        );
+      }
+    } catch (e) {
+      log("Accept order error: $e");
+      Get.snackbar("Xatolik", "Buyurtmani qabul qilishda xatolik yuz berdi");
     } finally {
       isLoading.value = false;
     }
